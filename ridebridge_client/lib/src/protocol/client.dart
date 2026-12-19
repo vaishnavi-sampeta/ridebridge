@@ -384,22 +384,27 @@ class EndpointFare extends _isc.EndpointRef {
   @override
   String get name => 'fare';
 
-  /// Calculate fare split between two riders.
+  /// Calculate proportional fare split based on partial route overlap.
+  ///
+  /// Example: A goes 8km, B goes 4km, shared 4km
+  /// → A pays more (solo segment), B pays less (only shared)
   _ida.Future<_ig89l8iu.FareResult> calculateFare({
-    required double distanceKm,
+    required double totalDistKmA,
+    required double totalDistKmB,
+    required double sharedKm,
     required double fuelPricePerLitre,
     required double mileageKmpl,
     required double tollAmount,
-    required double detourKm,
   }) => caller.callServerEndpoint<_ig89l8iu.FareResult>(
     'fare',
     'calculateFare',
     {
-      'distanceKm': distanceKm,
+      'totalDistKmA': totalDistKmA,
+      'totalDistKmB': totalDistKmB,
+      'sharedKm': sharedKm,
       'fuelPricePerLitre': fuelPricePerLitre,
       'mileageKmpl': mileageKmpl,
       'tollAmount': tollAmount,
-      'detourKm': detourKm,
     },
   );
 
@@ -425,6 +430,8 @@ class EndpointFare extends _isc.EndpointRef {
     required double overlapPercent,
     required double matchScore,
     required double fareTotal,
+    required double shareA,
+    required double shareB,
     required double tollAmount,
     required double detourKm,
   }) => caller.callServerEndpoint<_ibpwrue2.RideMatch>(
@@ -436,6 +443,8 @@ class EndpointFare extends _isc.EndpointRef {
       'overlapPercent': overlapPercent,
       'matchScore': matchScore,
       'fareTotal': fareTotal,
+      'shareA': shareA,
+      'shareB': shareB,
       'tollAmount': tollAmount,
       'detourKm': detourKm,
     },

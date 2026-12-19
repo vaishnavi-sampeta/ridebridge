@@ -405,8 +405,18 @@ class Endpoints extends _is.EndpointDispatch {
         'calculateFare': _is.MethodConnector(
           name: 'calculateFare',
           params: {
-            'distanceKm': _is.ParameterDescription(
-              name: 'distanceKm',
+            'totalDistKmA': _is.ParameterDescription(
+              name: 'totalDistKmA',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'totalDistKmB': _is.ParameterDescription(
+              name: 'totalDistKmB',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'sharedKm': _is.ParameterDescription(
+              name: 'sharedKm',
               type: _is.getType<double>(),
               nullable: false,
             ),
@@ -425,11 +435,6 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<double>(),
               nullable: false,
             ),
-            'detourKm': _is.ParameterDescription(
-              name: 'detourKm',
-              type: _is.getType<double>(),
-              nullable: false,
-            ),
           },
           call:
               (
@@ -438,11 +443,12 @@ class Endpoints extends _is.EndpointDispatch {
               ) async =>
                   (endpoints['fare'] as _ixa73ok1.FareEndpoint).calculateFare(
                     session,
-                    distanceKm: params['distanceKm'],
+                    totalDistKmA: params['totalDistKmA'],
+                    totalDistKmB: params['totalDistKmB'],
+                    sharedKm: params['sharedKm'],
                     fuelPricePerLitre: params['fuelPricePerLitre'],
                     mileageKmpl: params['mileageKmpl'],
                     tollAmount: params['tollAmount'],
-                    detourKm: params['detourKm'],
                   ),
         ),
         'generateUpiLink': _is.MethodConnector(
@@ -504,6 +510,16 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<double>(),
               nullable: false,
             ),
+            'shareA': _is.ParameterDescription(
+              name: 'shareA',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'shareB': _is.ParameterDescription(
+              name: 'shareB',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
             'tollAmount': _is.ParameterDescription(
               name: 'tollAmount',
               type: _is.getType<double>(),
@@ -527,6 +543,8 @@ class Endpoints extends _is.EndpointDispatch {
                     overlapPercent: params['overlapPercent'],
                     matchScore: params['matchScore'],
                     fareTotal: params['fareTotal'],
+                    shareA: params['shareA'],
+                    shareB: params['shareB'],
                     tollAmount: params['tollAmount'],
                     detourKm: params['detourKm'],
                   ),

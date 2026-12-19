@@ -718,11 +718,12 @@ class _FareEndpoint {
 
   _ida.Future<_i1zn4cvc.FareResult> calculateFare(
     _ist.TestSessionBuilder sessionBuilder, {
-    required double distanceKm,
+    required double totalDistKmA,
+    required double totalDistKmB,
+    required double sharedKm,
     required double fuelPricePerLitre,
     required double mileageKmpl,
     required double tollAmount,
-    required double detourKm,
   }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -736,11 +737,12 @@ class _FareEndpoint {
           endpointPath: 'fare',
           methodName: 'calculateFare',
           parameters: _ist.testObjectToJson({
-            'distanceKm': distanceKm,
+            'totalDistKmA': totalDistKmA,
+            'totalDistKmB': totalDistKmB,
+            'sharedKm': sharedKm,
             'fuelPricePerLitre': fuelPricePerLitre,
             'mileageKmpl': mileageKmpl,
             'tollAmount': tollAmount,
-            'detourKm': detourKm,
           }),
           serializationManager: _serializationManager,
         );
@@ -801,6 +803,8 @@ class _FareEndpoint {
     required double overlapPercent,
     required double matchScore,
     required double fareTotal,
+    required double shareA,
+    required double shareB,
     required double tollAmount,
     required double detourKm,
   }) async {
@@ -821,6 +825,8 @@ class _FareEndpoint {
             'overlapPercent': overlapPercent,
             'matchScore': matchScore,
             'fareTotal': fareTotal,
+            'shareA': shareA,
+            'shareB': shareB,
             'tollAmount': tollAmount,
             'detourKm': detourKm,
           }),

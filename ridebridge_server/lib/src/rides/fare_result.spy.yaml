@@ -1,7 +1,13 @@
 class: FareResult
 fields:
-  fuelCost:       double
-  tollAmount:     double
-  detourCost:     double
-  totalCost:      double
-  perPersonShare: double
+  fuelCost:         double
+  tollAmount:       double
+  detourCost:       double
+  totalCost:        double
+  perPersonShare:   double    # equal split (fallback)
+  shareA:           double    # proportional share for Person A
+  shareB:           double    # proportional share for Person B
+  sharedKm:         double    # distance both travel together
+  soloKmA:          double    # distance only Person A travels after dropoff
+  soloKmB:          double    # distance only Person B travels after dropoff
+  splitType:        String    # 'equal' | 'proportional'

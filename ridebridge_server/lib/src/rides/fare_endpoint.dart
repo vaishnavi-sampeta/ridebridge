@@ -1,27 +1,44 @@
 import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
+import '../services/fare_calculator.dart';
 
 class FareEndpoint extends Endpoint {
-  /// Calculate fare split between two riders.
+  /// Calculate proportional fare split based on partial route overlap.
+  ///
+  /// Example: A goes 8km, B goes 4km, shared 4km
+  /// → A pays more (solo segment), B pays less (only shared)
   Future<FareResult> calculateFare(
     Session session, {
-    required double distanceKm,
+    required double totalDistKmA,
+    required double totalDistKmB,
+    required double sharedKm,
     required double fuelPricePerLitre,
     required double mileageKmpl,
     required double tollAmount,
-    required double detourKm,
   }) async {
-    final fuelCost = (distanceKm / mileageKmpl) * fuelPricePerLitre;
-    final detourCost = (detourKm / mileageKmpl) * fuelPricePerLitre;
-    final totalCost = fuelCost + tollAmount + detourCost;
-    final perPerson = totalCost / 2;
+    final result = ProportionalFareCalculator.calculate(
+      totalDistKmA: totalDistKmA,
+      totalDistKmB: totalDistKmB,
+      sharedKm: sharedKm,
+      fuelPrice: fuelPricePerLitre,
+      mileage: mileageKmpl,
+      tollAmount: tollAmount,
+    );
 
     return FareResult(
-      fuelCost: fuelCost,
-      tollAmount: tollAmount,
-      detourCost: detourCost,
-      totalCost: totalCost,
-      perPersonShare: perPerson,
+      fuelCost: result.fuelCostTotal,
+      tollAmount: result.tollAmount,
+      detourCost: 0,
+      totalCost: result.totalCost,
+      perPersonShare: result.totalCost / 2,
+      shareA: result.shareA,
+      shareB: result.shareB,
+      sharedKm: result.sharedKm,
+      soloKmA: result.soloKmA,
+      soloKmB: result.soloKmB,
+      splitType: result.soloKmA == 0 && result.soloKmB == 0
+          ? 'equal'
+          : 'proportional',
     );
   }
 
@@ -49,6 +66,8 @@ class FareEndpoint extends Endpoint {
     required double overlapPercent,
     required double matchScore,
     required double fareTotal,
+    required double shareA,
+    required double shareB,
     required double tollAmount,
     required double detourKm,
   }) async {
@@ -59,8 +78,8 @@ class FareEndpoint extends Endpoint {
       matchScore: matchScore,
       status: 'accepted',
       fareTotal: fareTotal,
-      fareShareA: fareTotal / 2,
-      fareShareB: fareTotal / 2,
+      fareShareA: shareA,
+      fareShareB: shareB,
       tollAmount: tollAmount,
       detourKm: detourKm,
       createdAt: DateTime.now(),
