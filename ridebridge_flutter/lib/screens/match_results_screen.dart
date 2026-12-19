@@ -1,63 +1,23 @@
+import 'dart:async';
+
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:ridebridge_client/ridebridge_client.dart';
+
+import '../client.dart';
+import '../utils/user_prefs.dart';
 import 'fare_split_screen.dart';
 
-final _mockMatches = [
-  {
-    'name': 'Arjun Reddy',
-    'pickup': 'Kukatpally',
-    'drop': 'Hitech City',
-    'time': '8:30 AM',
-    'rideType': 'car',
-    'matchScore': 0.91,
-    'overlap': 0.87,
-    'recurring': true,
-    'reliabilityScore': 4.8,
-    'totalRides': 42,
-    'upiId': 'arjun@upi',
-    'reasons': [
-      '87% route overlap',
-      'Same time window ±5 min',
-      'Daily commuter Mon–Fri',
-    ],
-  },
-  {
-    'name': 'Priya Sharma',
-    'pickup': 'KPHB Colony',
-    'drop': 'Madhapur',
-    'time': '8:45 AM',
-    'rideType': 'car',
-    'matchScore': 0.74,
-    'overlap': 0.65,
-    'recurring': false,
-    'reliabilityScore': 4.2,
-    'totalRides': 18,
-    'upiId': 'priya@upi',
-    'reasons': [
-      '65% route overlap',
-      'Time window ±15 min',
-      'One-time ride',
-    ],
-  },
-  {
-    'name': 'Rahul Nair',
-    'pickup': 'Miyapur',
-    'drop': 'Gachibowli',
-    'time': '8:15 AM',
-    'rideType': 'car',
-    'matchScore': 0.61,
-    'overlap': 0.52,
-    'recurring': true,
-    'reliabilityScore': 3.9,
-    'totalRides': 9,
-    'upiId': 'rahul@upi',
-    'reasons': [
-      '52% route overlap',
-      'Time window ±20 min',
-      'Recurring Mon/Wed/Fri',
-    ],
-  },
-];
+// ---------------------------------------------------------------------------
+// Find Matches / Passenger view
+//
+// A passenger opens this screen to browse all live driver posts.
+// Every 5 seconds the list refreshes automatically.
+// Tapping "Request Ride" on a post sends a request to the driver.
+// The card then shows "Waiting for driver..." and continues polling until
+// the driver accepts — at which point a green banner appears and the fare
+// split screen opens.
+// ---------------------------------------------------------------------------
 
 class MatchResultsScreen extends StatefulWidget {
   const MatchResultsScreen({super.key});
@@ -67,11 +27,216 @@ class MatchResultsScreen extends StatefulWidget {
 }
 
 class _MatchResultsScreenState extends State<MatchResultsScreen> {
-  bool _showBanner = true;
-  final Map<int, String> _requestStatus = {}; // index -> 'pending'|'accepted'|'rejected'
+  int? _myUserId;
+  String? _myName;
+  bool _loading = true;
+
+  List<Ride> _driverPosts = [];
+  // driverRideId → latest RideMatch for my request (null = not requested yet)
+  final Map<int, RideMatch?> _myRequests = {};
+  // driverRideId → whether we already showed the accepted screen
+  final Set<int> _shownAccepted = {};
+
+  Timer? _pollTimer;
+  String _statusMessage = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _init();
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _init() async {
+    _myUserId = await UserPrefs.getUserId();
+    _myName = await UserPrefs.getUserName();
+    setState(() => _loading = false);
+    _poll();
+    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) => _poll());
+  }
+
+  Future<void> _poll() async {
+    if (!mounted) return;
+    try {
+      final posts = await client.guest.getDriverPosts();
+      if (mounted) {
+        setState(() {
+          _driverPosts = posts;
+          _statusMessage = posts.isEmpty
+              ? 'No rides posted yet'
+              : '${posts.length} driver post(s) live';
+        });
+      }
+
+      // Check status of any pending requests
+      if (_myUserId != null) {
+        for (final entry in _myRequests.entries.toList()) {
+          final driverRideId = entry.key;
+          final current = entry.value;
+          if (current == null || current.status == 'pending') {
+            try {
+              final updated = await client.guest.getRequestStatus(
+                passengerUserId: _myUserId!,
+                driverRideId: driverRideId,
+              );
+              if (mounted && updated != null) {
+                setState(() => _myRequests[driverRideId] = updated);
+                if (updated.status == 'accepted' &&
+                    !_shownAccepted.contains(driverRideId)) {
+                  _shownAccepted.add(driverRideId);
+                  _onAccepted(updated, driverRideId);
+                }
+              }
+            } catch (_) {}
+          }
+        }
+      }
+    } catch (_) {
+      if (_driverPosts.isEmpty && mounted) {
+        setState(() {
+          _driverPosts = _demoPosts();
+          _statusMessage = 'Demo posts (server unreachable)';
+        });
+      }
+    }
+  }
+
+  Future<void> _requestRide(Ride post) async {
+    if (_myUserId == null) return;
+    // Optimistic UI
+    setState(
+      () => _myRequests[post.id!] = RideMatch(
+        rideAId: post.id!,
+        rideBId: 0,
+        overlapPercent: 0,
+        matchScore: 0,
+        status: 'pending',
+        createdAt: DateTime.now(),
+      ),
+    );
+    try {
+      final match = await client.guest.requestRide(
+        passengerUserId: _myUserId!,
+        driverRideId: post.id!,
+      );
+      if (mounted) setState(() => _myRequests[post.id!] = match);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _myRequests.remove(post.id!));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not send request: $e'),
+            backgroundColor: const Color(0xFF1A2A3A),
+          ),
+        );
+      }
+    }
+  }
+
+  void _onAccepted(RideMatch match, int driverRideId) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Show notification banner
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 6),
+          backgroundColor: const Color(0xFF00C896),
+          content: const Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.white),
+              SizedBox(width: 8),
+              Text(
+                'Driver accepted your request!',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      // Navigate to fare split
+      final post = _driverPosts.where((r) => r.id == driverRideId).firstOrNull;
+      if (post != null) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => FareSplitScreen(
+              myRide: post.copyWith(role: 'passenger', userId: _myUserId ?? 0),
+              partnerRide: post,
+              partnerName: 'Driver',
+            ),
+          ),
+        );
+      }
+    });
+  }
+
+  List<Ride> _demoPosts() => [
+    Ride(
+      userId: 1,
+      pickupLat: 17.4849,
+      pickupLng: 78.4138,
+      pickupAddress: 'Kukatpally',
+      dropLat: 17.4489,
+      dropLng: 78.3755,
+      dropAddress: 'Hitech City Metro',
+      rideType: 'car',
+      role: 'driver',
+      availableSeats: 3,
+      departureTime: DateTime.now().add(const Duration(minutes: 25)),
+      flexMinutes: 15,
+      isRecurring: false,
+      status: 'searching',
+      createdAt: DateTime.now().subtract(const Duration(minutes: 5)),
+    ),
+    Ride(
+      userId: 2,
+      pickupLat: 17.4967,
+      pickupLng: 78.3578,
+      pickupAddress: 'Miyapur',
+      dropLat: 17.4483,
+      dropLng: 78.3914,
+      dropAddress: 'Madhapur',
+      rideType: 'car',
+      role: 'driver',
+      availableSeats: 2,
+      departureTime: DateTime.now().add(const Duration(minutes: 40)),
+      flexMinutes: 20,
+      isRecurring: true,
+      status: 'searching',
+      createdAt: DateTime.now().subtract(const Duration(minutes: 2)),
+    ),
+    Ride(
+      userId: 3,
+      pickupLat: 17.4756,
+      pickupLng: 78.3650,
+      pickupAddress: 'JNTU',
+      dropLat: 17.4489,
+      dropLng: 78.3755,
+      dropAddress: 'Hitech City Metro',
+      rideType: 'bike',
+      role: 'driver',
+      availableSeats: 1,
+      departureTime: DateTime.now().add(const Duration(minutes: 15)),
+      flexMinutes: 10,
+      isRecurring: false,
+      status: 'searching',
+      createdAt: DateTime.now().subtract(const Duration(minutes: 1)),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
+    final posts = _driverPosts.isEmpty ? _demoPosts() : _driverPosts;
+
     return Scaffold(
       backgroundColor: const Color(0xFF0D1B2A),
       appBar: AppBar(
@@ -80,575 +245,306 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('Top Matches',
-            style: TextStyle(
-                color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Find a Ride',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Chip(
-              backgroundColor:
-                  const Color(0xFF00C896).withOpacity(0.15),
-              label: Text(
-                '${_mockMatches.length} found',
+          if (_myName != null)
+            Container(
+              margin: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFF4A90E2).withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: const Color(0xFF4A90E2).withValues(alpha: 0.5),
+                ),
+              ),
+              child: Text(
+                '👤 $_myName',
                 style: const TextStyle(
-                    color: Color(0xFF00C896), fontSize: 12),
+                  color: Color(0xFF4A90E2),
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-          ),
         ],
       ),
-      body: Column(
-        children: [
-          // Feature 9: Live notification banner
-          if (_showBanner) _LiveMatchBanner(onDismiss: () => setState(() => _showBanner = false)),
-
-          Expanded(
-            child: _mockMatches.isEmpty
-                // Feature 6: Empty state
-                ? _EmptyState()
-                : ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _mockMatches.length,
-                    itemBuilder: (context, i) {
-                      final m = _mockMatches[i];
-                      return _MatchCard(
-                        match: m,
-                        rank: i + 1,
-                        status: _requestStatus[i],
-                        onRequest: () => _sendRequest(i, m),
-                        onShare: () => _shareViaWhatsApp(m),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Feature 3: Accept/reject flow
-  void _sendRequest(int index, Map<String, dynamic> match) {
-    setState(() => _requestStatus[index] = 'pending');
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => _MatchRequestDialog(
-        name: match['name'] as String,
-        onAccept: () {
-          Navigator.pop(context);
-          setState(() => _requestStatus[index] = 'accepted');
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('${match['name']} accepted your request! 🎉'),
-              backgroundColor: const Color(0xFF00C896),
-            ),
-          );
-          Future.delayed(const Duration(seconds: 1), () {
-            if (mounted) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => FareSplitScreen(
-                    partnerName: match['name'] as String,
-                    partnerUpiId: match['upiId'] as String,
-                  ),
-                ),
-              );
-            }
-          });
-        },
-        onReject: () {
-          Navigator.pop(context);
-          setState(() => _requestStatus[index] = 'rejected');
-        },
-      ),
-    );
-  }
-
-  // Feature 5: Share via WhatsApp
-  Future<void> _shareViaWhatsApp(Map<String, dynamic> match) async {
-    final text =
-        'Hey! I found a carpool match on RideBridge 🚗\n'
-        'Route: ${match['pickup']} → ${match['drop']}\n'
-        'Time: ${match['time']}\n'
-        'Match score: ${((match['matchScore'] as double) * 100).toInt()}%\n'
-        'Join me on RideBridge!';
-    final url =
-        'whatsapp://send?text=${Uri.encodeComponent(text)}';
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('WhatsApp not installed')),
-        );
-      }
-    }
-  }
-}
-
-// Feature 9: Live notification banner
-class _LiveMatchBanner extends StatelessWidget {
-  final VoidCallback onDismiss;
-  const _LiveMatchBanner({required this.onDismiss});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFF00C896).withOpacity(0.15),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF00C896).withOpacity(0.5)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.notifications_active,
-              color: Color(0xFF00C896), size: 18),
-          const SizedBox(width: 8),
-          const Expanded(
-            child: Text(
-              'New match just posted on your route!',
-              style: TextStyle(color: Colors.white, fontSize: 13),
-            ),
-          ),
-          GestureDetector(
-            onTap: onDismiss,
-            child: const Icon(Icons.close,
-                color: Colors.white38, size: 16),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// Feature 6: Empty state
-class _EmptyState extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.people_outline, color: Colors.white24, size: 72),
-          const SizedBox(height: 16),
-          const Text('No matches yet',
-              style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          const Text(
-            'Be the first to post this route!\nOthers will match with you.',
-            style: TextStyle(color: Colors.white38, fontSize: 14),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF00C896),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
-            ),
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Post a Ride',
-                style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// Feature 3: Accept/reject dialog
-class _MatchRequestDialog extends StatefulWidget {
-  final String name;
-  final VoidCallback onAccept;
-  final VoidCallback onReject;
-
-  const _MatchRequestDialog({
-    required this.name,
-    required this.onAccept,
-    required this.onReject,
-  });
-
-  @override
-  State<_MatchRequestDialog> createState() => _MatchRequestDialogState();
-}
-
-class _MatchRequestDialogState extends State<_MatchRequestDialog> {
-  bool _waiting = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: const Color(0xFF1A2A3A),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text('Request sent to ${widget.name}',
-          style: const TextStyle(
-              color: Colors.white, fontWeight: FontWeight.bold)),
-      content: _waiting
-          ? const Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircularProgressIndicator(color: Color(0xFF00C896)),
-                SizedBox(height: 12),
-                Text('Waiting for response...',
-                    style: TextStyle(color: Colors.white54)),
-              ],
+      body: _loading
+          ? const Center(
+              child: CircularProgressIndicator(color: Color(0xFF00C896)),
             )
           : Column(
-              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Simulate partner response:',
-                  style: TextStyle(color: Colors.white54, fontSize: 13),
+                // Live poll badge
+                Container(
+                  margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF00C896).withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: const Color(0xFF00C896).withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF00C896),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        _statusMessage.isNotEmpty
+                            ? _statusMessage
+                            : 'Live · refreshes every 5 s',
+                        style: const TextStyle(
+                          color: Color(0xFF00C896),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Colors.redAccent),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8)),
+
+                Expanded(
+                  child: posts.isEmpty
+                      ? _emptyView()
+                      : ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: posts.length,
+                          itemBuilder: (_, i) => _buildPostCard(posts[i]),
                         ),
-                        onPressed: widget.onReject,
-                        child: const Text('Reject',
-                            style: TextStyle(color: Colors.redAccent)),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF00C896),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8)),
-                        ),
-                        onPressed: widget.onAccept,
-                        child: const Text('Accept',
-                            style: TextStyle(color: Colors.white)),
-                      ),
-                    ),
-                  ],
                 ),
               ],
             ),
     );
   }
-}
 
-class _MatchCard extends StatelessWidget {
-  final Map<String, dynamic> match;
-  final int rank;
-  final String? status;
-  final VoidCallback onRequest;
-  final VoidCallback onShare;
+  Widget _buildPostCard(Ride post) {
+    final req = _myRequests[post.id];
+    final status = req?.status;
 
-  const _MatchCard({
-    required this.match,
-    required this.rank,
-    required this.status,
-    required this.onRequest,
-    required this.onShare,
-  });
-
-  Color get _scoreColor {
-    final score = match['matchScore'] as double;
-    return score >= 0.8
-        ? const Color(0xFF00C896)
-        : score >= 0.6
-            ? Colors.orange
-            : Colors.redAccent;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final score = match['matchScore'] as double;
-    final overlap = match['overlap'] as double;
-    // Feature 1: Reliability score
-    final reliability = match['reliabilityScore'] as double;
-    final totalRides = match['totalRides'] as int;
-    final reasons = match['reasons'] as List<String>;
+    final departMin = post.departureTime
+        .difference(DateTime.now())
+        .inMinutes
+        .clamp(0, 999);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: const Color(0xFF1A2A3A),
         borderRadius: BorderRadius.circular(16),
-        border: rank == 1
+        border: status == 'accepted'
             ? Border.all(color: const Color(0xFF00C896), width: 1.5)
             : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
+          // Route row
           Row(
             children: [
               Container(
-                width: 32, height: 32,
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: rank == 1
-                      ? const Color(0xFF00C896)
-                      : const Color(0xFF0D1B2A),
-                  shape: BoxShape.circle,
+                  color: const Color(0xFF00C896).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Center(
-                  child: Text('#$rank',
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12)),
+                child: Icon(
+                  post.rideType == 'bike'
+                      ? Icons.two_wheeler
+                      : Icons.directions_car,
+                  color: const Color(0xFF00C896),
+                  size: 22,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(match['name'] as String,
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold)),
-                    // Feature 1: Reliability score
-                    Row(
-                      children: [
-                        const Icon(Icons.star,
-                            color: Colors.amber, size: 13),
-                        const SizedBox(width: 3),
-                        Text('$reliability  ·  $totalRides rides',
-                            style: const TextStyle(
-                                color: Colors.white54,
-                                fontSize: 12)),
-                      ],
+                    Text(
+                      '${post.pickupAddress}  →  ${post.dropAddress}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Departs in $departMin min  ·  ±${post.flexMinutes} min flex',
+                      style: const TextStyle(
+                        color: Colors.white38,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
               ),
-              if (match['recurring'] == true)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1565C0).withOpacity(0.3),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Text('Daily',
-                      style: TextStyle(
-                          color: Color(0xFF90CAF9), fontSize: 11)),
-                ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
 
-          // Route
+          // Chips
           Row(
             children: [
-              const Icon(Icons.trip_origin,
-                  color: Color(0xFF00C896), size: 15),
-              const SizedBox(width: 6),
-              Text(match['pickup'] as String,
-                  style: const TextStyle(
-                      color: Colors.white70, fontSize: 13)),
-              const Spacer(),
-              const Icon(Icons.access_time,
-                  color: Colors.white38, size: 13),
-              const SizedBox(width: 4),
-              Text(match['time'] as String,
-                  style: const TextStyle(
-                      color: Colors.white38, fontSize: 13)),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              const Icon(Icons.location_on,
-                  color: Colors.redAccent, size: 15),
-              const SizedBox(width: 6),
-              Text(match['drop'] as String,
-                  style: const TextStyle(
-                      color: Colors.white70, fontSize: 13)),
-              const Spacer(),
-              Icon(
-                match['rideType'] == 'car'
-                    ? Icons.directions_car
-                    : Icons.two_wheeler,
-                color: Colors.white38,
-                size: 15,
+              _chip(
+                Icons.event_seat,
+                '${post.availableSeats ?? 1} seat(s)',
+                const Color(0xFF00C896),
               ),
+              const SizedBox(width: 8),
+              if (post.isRecurring)
+                _chip(Icons.repeat, 'Daily', const Color(0xFF4A90E2)),
             ],
           ),
           const SizedBox(height: 14),
 
-          // Score bars
-          _ScoreBar(label: 'Match', value: score, color: _scoreColor),
-          const SizedBox(height: 6),
-          _ScoreBar(
-              label: 'Overlap',
-              value: overlap,
-              color: const Color(0xFF1565C0)),
-          const SizedBox(height: 14),
-
-          // Feature 2: Why this match
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0D1B2A),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Why this match?',
-                    style: TextStyle(
-                        color: Colors.white54,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.5)),
-                const SizedBox(height: 6),
-                ...reasons.map((r) => Padding(
-                      padding: const EdgeInsets.only(bottom: 3),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.check_circle,
-                              color: Color(0xFF00C896), size: 13),
-                          const SizedBox(width: 6),
-                          Text(r,
-                              style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12)),
-                        ],
-                      ),
-                    )),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // Action buttons
+          // Action / status
           if (status == 'accepted')
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFF00C896).withOpacity(0.15),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                    color: const Color(0xFF00C896).withOpacity(0.5)),
-              ),
-              child: const Center(
-                child: Text('✓ Match Accepted',
-                    style: TextStyle(
-                        color: Color(0xFF00C896),
-                        fontWeight: FontWeight.bold)),
-              ),
+            _statusBanner(
+              color: const Color(0xFF00C896),
+              icon: Icons.check_circle,
+              text: '✓ Driver accepted — opening fare split…',
+              spinner: false,
+            )
+          else if (status == 'pending')
+            _statusBanner(
+              color: Colors.orange,
+              icon: Icons.hourglass_top,
+              text: 'Waiting for driver to accept…',
+              spinner: true,
             )
           else if (status == 'rejected')
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.redAccent.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Center(
-                child: Text('✗ Request Rejected',
-                    style: TextStyle(
-                        color: Colors.redAccent,
-                        fontWeight: FontWeight.bold)),
-              ),
+            _statusBanner(
+              color: Colors.redAccent,
+              icon: Icons.cancel,
+              text: 'Driver rejected — try another ride',
+              spinner: false,
             )
           else
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: rank == 1
-                          ? const Color(0xFF00C896)
-                          : const Color(0xFF1565C0),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10)),
-                      padding:
-                          const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    onPressed: status == 'pending' ? null : onRequest,
-                    child: Text(
-                      status == 'pending'
-                          ? 'Request Sent...'
-                          : 'Request Match',
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold),
-                    ),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.send, size: 16),
+                label: const Text('Request Ride'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF4A90E2),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                const SizedBox(width: 10),
-                // Feature 5: Share via WhatsApp
-                IconButton(
-                  style: IconButton.styleFrom(
-                    backgroundColor: const Color(0xFF25D366).withOpacity(0.15),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                  icon: const Icon(Icons.share,
-                      color: Color(0xFF25D366)),
-                  onPressed: onShare,
-                  tooltip: 'Share via WhatsApp',
-                ),
-              ],
+                onPressed: () => _requestRide(post),
+              ),
             ),
         ],
       ),
     );
   }
-}
 
-class _ScoreBar extends StatelessWidget {
-  final String label;
-  final double value;
-  final Color color;
-  const _ScoreBar(
-      {required this.label, required this.value, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 52,
-          child: Text(label,
-              style: const TextStyle(
-                  color: Colors.white54, fontSize: 12)),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: value,
-              backgroundColor: const Color(0xFF0D1B2A),
-              valueColor: AlwaysStoppedAnimation<Color>(color),
-              minHeight: 8,
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text('${(value * 100).toInt()}%',
-            style: TextStyle(
+  Widget _statusBanner({
+    required Color color,
+    required IconData icon,
+    required String text,
+    required bool spinner,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          if (spinner)
+            SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(strokeWidth: 2, color: color),
+            )
+          else
+            Icon(icon, size: 16, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
                 color: color,
                 fontWeight: FontWeight.bold,
-                fontSize: 13)),
-      ],
+                fontSize: 13,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(IconData icon, String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(color: color, fontSize: 12)),
+        ],
+      ),
+    );
+  }
+
+  Widget _emptyView() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.directions_car_outlined,
+              size: 64,
+              color: Colors.white.withValues(alpha: 0.15),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'No rides posted yet',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Drivers will appear here as soon as they post.\nCheck back in a moment.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white38, fontSize: 14),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

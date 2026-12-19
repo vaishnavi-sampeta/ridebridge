@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
-import 'match_results_screen.dart';
+import '../client.dart';
+import '../utils/geo.dart';
+import '../utils/user_prefs.dart';
+import 'driver_waiting_screen.dart';
 
 class PostRideScreen extends StatefulWidget {
   const PostRideScreen({super.key});
@@ -14,29 +17,34 @@ class _PostRideScreenState extends State<PostRideScreen> {
   final _pickupController = TextEditingController();
   final _dropController = TextEditingController();
   String _rideType = 'car';
+  int _availableSeats = 2;
   DateTime _departureTime = DateTime.now().add(const Duration(hours: 1));
   int _flexMinutes = 15;
   bool _isRecurring = false;
   bool _autoPost = false; // Feature 7: auto-post toggle
   final Map<String, bool> _days = {
-    'Mon': false, 'Tue': false, 'Wed': false,
-    'Thu': false, 'Fri': false,
+    'Mon': false,
+    'Tue': false,
+    'Wed': false,
+    'Thu': false,
+    'Fri': false,
   };
   bool _isLoading = false;
 
-  // Feature 8: Preset locations
-  static const _presetLocations = [
+  // Feature 8: Preset locations — metro stations (🚇) double as shared
+  // last-mile drop points for pooling.
+  static const _presetLocations = presetLocations;
+  static const _fallbackPickup = PresetLocation(
     'BVRIT Hyderabad',
+    17.5222,
+    78.2687,
+  );
+  static const _fallbackDrop = PresetLocation(
     'Hitech City Metro',
-    'Gachibowli',
-    'Madhapur',
-    'Kukatpally',
-    'KPHB Colony',
-    'Miyapur',
-    'Ameerpet',
-    'Secunderabad',
-    'LB Nagar',
-  ];
+    17.4489,
+    78.3755,
+    isMetro: true,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -48,8 +56,10 @@ class _PostRideScreenState extends State<PostRideScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('Post a Ride',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Post Your Ride',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -100,6 +110,39 @@ class _PostRideScreenState extends State<PostRideScreen> {
               ),
               const SizedBox(height: 20),
 
+              _SectionLabel('Available Seats: $_availableSeats'),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.event_seat,
+                    color: Color(0xFF00C896),
+                    size: 20,
+                  ),
+                  Expanded(
+                    child: Slider(
+                      value: _availableSeats.toDouble(),
+                      min: 1,
+                      max: 6,
+                      divisions: 5,
+                      activeColor: const Color(0xFF00C896),
+                      inactiveColor: const Color(0xFF1A2A3A),
+                      label: '$_availableSeats seats',
+                      onChanged: (v) =>
+                          setState(() => _availableSeats = v.toInt()),
+                    ),
+                  ),
+                  Text(
+                    '$_availableSeats',
+                    style: const TextStyle(
+                      color: Color(0xFF00C896),
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
               _SectionLabel('Departure Time'),
               GestureDetector(
                 onTap: _pickTime,
@@ -111,13 +154,14 @@ class _PostRideScreenState extends State<PostRideScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.access_time,
-                          color: Color(0xFF00C896)),
+                      const Icon(Icons.access_time, color: Color(0xFF00C896)),
                       const SizedBox(width: 12),
                       Text(
                         '${_departureTime.hour.toString().padLeft(2, '0')}:${_departureTime.minute.toString().padLeft(2, '0')}  •  ${_departureTime.day}/${_departureTime.month}/${_departureTime.year}',
                         style: const TextStyle(
-                            color: Colors.white, fontSize: 16),
+                          color: Colors.white,
+                          fontSize: 16,
+                        ),
                       ),
                     ],
                   ),
@@ -141,9 +185,10 @@ class _PostRideScreenState extends State<PostRideScreen> {
               Row(
                 children: [
                   const Expanded(
-                    child: Text('Recurring daily commute',
-                        style:
-                            TextStyle(color: Colors.white, fontSize: 16)),
+                    child: Text(
+                      'Recurring daily commute',
+                      style: TextStyle(color: Colors.white, fontSize: 16),
+                    ),
                   ),
                   Switch(
                     value: _isRecurring,
@@ -162,8 +207,7 @@ class _PostRideScreenState extends State<PostRideScreen> {
                     return FilterChip(
                       label: Text(day),
                       selected: _days[day]!,
-                      selectedColor:
-                          const Color(0xFF00C896).withOpacity(0.3),
+                      selectedColor: const Color(0xFF00C896).withOpacity(0.3),
                       checkmarkColor: const Color(0xFF00C896),
                       labelStyle: TextStyle(
                         color: _days[day]!
@@ -171,8 +215,7 @@ class _PostRideScreenState extends State<PostRideScreen> {
                             : Colors.white54,
                       ),
                       backgroundColor: const Color(0xFF1A2A3A),
-                      onSelected: (v) =>
-                          setState(() => _days[day] = v),
+                      onSelected: (v) => setState(() => _days[day] = v),
                     );
                   }).toList(),
                 ),
@@ -191,30 +234,37 @@ class _PostRideScreenState extends State<PostRideScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.autorenew,
-                          color: Color(0xFF00C896), size: 20),
+                      const Icon(
+                        Icons.autorenew,
+                        color: Color(0xFF00C896),
+                        size: 20,
+                      ),
                       const SizedBox(width: 10),
                       const Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Auto-post every week',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold)),
                             Text(
-                                'Automatically repost this ride on selected days',
-                                style: TextStyle(
-                                    color: Colors.white38,
-                                    fontSize: 11)),
+                              'Auto-post every week',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              'Automatically repost this ride on selected days',
+                              style: TextStyle(
+                                color: Colors.white38,
+                                fontSize: 11,
+                              ),
+                            ),
                           ],
                         ),
                       ),
                       Switch(
                         value: _autoPost,
                         activeColor: const Color(0xFF00C896),
-                        onChanged: (v) =>
-                            setState(() => _autoPost = v),
+                        onChanged: (v) => setState(() => _autoPost = v),
                       ),
                     ],
                   ),
@@ -230,17 +280,19 @@ class _PostRideScreenState extends State<PostRideScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF00C896),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
                   onPressed: _isLoading ? null : _submit,
                   child: _isLoading
                       ? const CircularProgressIndicator(color: Colors.white)
                       : const Text(
-                          'Find Match →',
+                          'Post Ride →',
                           style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white),
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
                         ),
                 ),
               ),
@@ -277,15 +329,60 @@ class _PostRideScreenState extends State<PostRideScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
 
-    // TODO: call client.ride.postRide(...) once generated
-    await Future.delayed(const Duration(seconds: 1)); // mock delay
+    try {
+      final userId = await UserPrefs.getUserId();
+      if (userId == null) {
+        // Not registered yet — shouldn't happen but guard anyway
+        setState(() => _isLoading = false);
+        return;
+      }
 
-    setState(() => _isLoading = false);
-    if (mounted) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const MatchResultsScreen()),
+      final pickup = presetFor(
+        _pickupController.text,
+        fallback: _fallbackPickup,
       );
+      final drop = presetFor(_dropController.text, fallback: _fallbackDrop);
+
+      final ride = await client.guest.postRideAsUser(
+        userId: userId,
+        pickupLat: pickup.lat,
+        pickupLng: pickup.lng,
+        pickupAddress: _pickupController.text,
+        dropLat: drop.lat,
+        dropLng: drop.lng,
+        dropAddress: _dropController.text,
+        rideType: _rideType,
+        availableSeats: _availableSeats,
+        departureTime: _departureTime,
+        flexMinutes: _flexMinutes,
+        isRecurring: _isRecurring,
+        recurringDays: _isRecurring
+            ? _days.entries
+                  .where((e) => e.value)
+                  .map((e) => e.key.toLowerCase())
+                  .join(',')
+            : null,
+      );
+
+      setState(() => _isLoading = false);
+      if (mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => DriverWaitingScreen(postedRide: ride),
+          ),
+        );
+      }
+    } catch (e) {
+      setState(() => _isLoading = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not post ride: $e'),
+            backgroundColor: const Color(0xFF1A2A3A),
+          ),
+        );
+      }
     }
   }
 }
@@ -295,51 +392,64 @@ class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.text);
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text,
-            style: const TextStyle(
-                color: Colors.white54,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.5)),
-      );
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: Colors.white54,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.5,
+      ),
+    ),
+  );
 }
 
-class _InputField extends StatelessWidget {
-  final TextEditingController controller;
-  final String hint;
+// Driver / Passenger toggle tab
+class _RoleTab extends StatelessWidget {
+  final String label;
   final IconData icon;
-  final Color iconColor;
-  final String? Function(String?) validator;
+  final bool selected;
+  final VoidCallback onTap;
 
-  const _InputField({
-    required this.controller,
-    required this.hint,
+  const _RoleTab({
+    required this.label,
     required this.icon,
-    required this.iconColor,
-    required this.validator,
+    required this.selected,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
-      controller: controller,
-      style: const TextStyle(color: Colors.white),
-      validator: validator,
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: Colors.white38),
-        prefixIcon: Icon(icon, color: iconColor),
-        filled: true,
-        fillColor: const Color(0xFF1A2A3A),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide:
-              const BorderSide(color: Color(0xFF00C896), width: 1.5),
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFF00C896) : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 18,
+                color: selected ? Colors.white : Colors.white38,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected ? Colors.white : Colors.white38,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -371,26 +481,24 @@ class _RideTypeChip extends StatelessWidget {
               : const Color(0xFF1A2A3A),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected
-                ? const Color(0xFF00C896)
-                : Colors.transparent,
+            color: selected ? const Color(0xFF00C896) : Colors.transparent,
             width: 1.5,
           ),
         ),
         child: Row(
           children: [
-            Icon(icon,
-                color: selected
-                    ? const Color(0xFF00C896)
-                    : Colors.white54),
+            Icon(
+              icon,
+              color: selected ? const Color(0xFF00C896) : Colors.white54,
+            ),
             const SizedBox(width: 8),
-            Text(label,
-                style: TextStyle(
-                  color: selected
-                      ? const Color(0xFF00C896)
-                      : Colors.white54,
-                  fontWeight: FontWeight.bold,
-                )),
+            Text(
+              label,
+              style: TextStyle(
+                color: selected ? const Color(0xFF00C896) : Colors.white54,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ],
         ),
       ),
@@ -404,7 +512,7 @@ class _PresetDropdown extends StatefulWidget {
   final String hint;
   final IconData icon;
   final Color iconColor;
-  final List<String> presets;
+  final List<PresetLocation> presets;
   final String? Function(String?) validator;
 
   const _PresetDropdown({
@@ -442,41 +550,47 @@ class _PresetDropdownState extends State<_PresetDropdown> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide:
-                  const BorderSide(color: Color(0xFF00C896), width: 1.5),
+              borderSide: const BorderSide(
+                color: Color(0xFF00C896),
+                width: 1.5,
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
+        const Text(
+          '🚇 marks metro stations — dropping at the same station pools last-mile rides',
+          style: TextStyle(color: Colors.white38, fontSize: 11),
+        ),
+        const SizedBox(height: 6),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
             children: widget.presets.map((loc) {
+              final selected = widget.controller.text == loc.name;
               return GestureDetector(
                 onTap: () {
-                  setState(() => widget.controller.text = loc);
+                  setState(() => widget.controller.text = loc.name);
                 },
                 child: Container(
                   margin: const EdgeInsets.only(right: 8),
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 6),
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
-                    color: widget.controller.text == loc
+                    color: selected
                         ? widget.iconColor.withOpacity(0.2)
                         : const Color(0xFF1A2A3A),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: widget.controller.text == loc
-                          ? widget.iconColor
-                          : Colors.transparent,
+                      color: selected ? widget.iconColor : Colors.transparent,
                     ),
                   ),
                   child: Text(
-                    loc,
+                    loc.isMetro ? '🚇 ${loc.name}' : loc.name,
                     style: TextStyle(
-                      color: widget.controller.text == loc
-                          ? widget.iconColor
-                          : Colors.white54,
+                      color: selected ? widget.iconColor : Colors.white54,
                       fontSize: 12,
                     ),
                   ),

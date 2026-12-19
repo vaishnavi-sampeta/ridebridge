@@ -1,0 +1,14 @@
+class: GroupPlan
+fields:
+  rideId:              int
+  driverName:          String
+  driverUpiId:         String?
+  sequence:           List<String>   # ordered pickup/drop addresses as driven
+  totalKm:            double
+  extraKm:            double         # extra distance vs the driver's solo route
+  fuelCost:           double
+  tollAmount:         double
+  totalCost:          double
+  driverFare:         double         # driver-side share (fuel+toll reimbursed)
+  costCapHolds:       bool           # total == fuel + toll exactly
+  passengers:         List<GroupFare>

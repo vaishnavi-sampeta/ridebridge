@@ -9,6 +9,8 @@ fields:
   dropLng:        double
   dropAddress:    String
   rideType:       String        # 'car' | 'bike'
+  role:           String        # 'driver' | 'passenger'
+  availableSeats: int?          # only set when role == 'driver'
   departureTime:  DateTime
   flexMinutes:    int
   isRecurring:    bool

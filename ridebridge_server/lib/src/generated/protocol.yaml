@@ -13,24 +13,68 @@ emailIdp:
   - hasAccount:
 jwtRefresh:
   - refreshAccessToken:
+phoneAuth:
+  - requestOtp:
+  - verifyOtp:
+  - startOtpLogin:
+  - verifyOtpLoginCode:
+  - finishOtpLogin:
+  - finishOtpRegistration:
+  - login:
+  - startRegistration:
+  - verifyRegistrationCode:
+  - finishRegistration:
+  - startPasswordReset:
+  - verifyPasswordResetCode:
+  - finishPasswordReset:
+  - hasAccount:
 greeting:
   - hello:
 fare:
   - calculateFare:
   - generateUpiLink:
   - saveFareToMatch:
+group:
+  - getGroupPlan:
+guest:
+  - registerUser:
+  - postRideAsUser:
+  - getDriverPosts:
+  - getMyRideStatus:
+  - requestRide:
+  - getPendingRequestsForDriver:
+  - getRequestStatus:
+  - acceptRequest:
+  - rejectRequest:
+  - getUserById:
+impact:
+  - getMyImpact:
 match:
+  - requestRide:
+  - getMyPendingRequest:
+  - getPendingRequests:
+  - acceptRequest:
+  - rejectRequest:
   - acceptMatch:
   - rejectMatch:
   - getActiveMatch:
   - completeRide:
+rescue:
+  - rescueCancelledRide:
+  - cancelRide:
+  - getRescueOptions:
 ride:
   - postRide:
+  - getDriverPosts:
+  - expireOldRides:
   - findMatches:
   - getMatchScores:
   - myRides:
 user:
-  - saveProfile:
-  - getProfile:
-  - updateUpiId:
+  - getMyProfile:
+  - updateMyProfile:
+  - saveMyRole:
+  - saveDriverProfile:
+  - getMyDriverProfile:
+  - getProfilesByIds:
   - updateReliabilityScore:

@@ -12,18 +12,32 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:ridebridge_client/src/protocol/rides/ride.dart' as _i5hljgy8;
+import 'package:ridebridge_client/src/protocol/rides/ride_match.dart'
+    as _ibpwrue2;
+import 'package:ridebridge_client/src/protocol/rides/ride_user.dart'
+    as _iri47bt8;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
     as _iaic;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import 'greetings/greeting.dart' as _izw8z7ou;
+import 'rides/driver_profile.dart' as _iy66fi2g;
 import 'rides/fare_result.dart' as _ifbnfzx6;
+import 'rides/group_fare.dart' as _i5ne8hoo;
+import 'rides/group_plan.dart' as _ie1t5s4p;
+import 'rides/rescue_option.dart' as _ib8n6vun;
+import 'rides/rescue_result.dart' as _ixr6j5gr;
 import 'rides/ride.dart' as _ianvh4p4;
 import 'rides/ride_match.dart' as _i2r9um8f;
 import 'rides/ride_user.dart' as _i8pskd3x;
 export 'greetings/greeting.dart';
+export 'rides/driver_profile.dart';
 export 'rides/fare_result.dart';
+export 'rides/group_fare.dart';
+export 'rides/group_plan.dart';
+export 'rides/rescue_option.dart';
+export 'rides/rescue_result.dart';
 export 'rides/ride.dart';
 export 'rides/ride_match.dart';
 export 'rides/ride_user.dart';
@@ -43,18 +57,34 @@ class Protocol extends _isc.SerializationManager
         this,
         types: const [
           _isc.getType<_izw8z7ou.Greeting>,
+          _isc.getType<_iy66fi2g.DriverProfile>,
           _isc.getType<_ifbnfzx6.FareResult>,
+          _isc.getType<_i5ne8hoo.GroupFare>,
+          _isc.getType<_ie1t5s4p.GroupPlan>,
+          _isc.getType<_ib8n6vun.RescueOption>,
+          _isc.getType<_ixr6j5gr.RescueResult>,
           _isc.getType<_ianvh4p4.Ride>,
           _isc.getType<_i2r9um8f.RideMatch>,
           _isc.getType<_i8pskd3x.RideUser>,
           _isc.getType<_izw8z7ou.Greeting?>,
+          _isc.getType<_iy66fi2g.DriverProfile?>,
           _isc.getType<_ifbnfzx6.FareResult?>,
+          _isc.getType<_i5ne8hoo.GroupFare?>,
+          _isc.getType<_ie1t5s4p.GroupPlan?>,
+          _isc.getType<_ib8n6vun.RescueOption?>,
+          _isc.getType<_ixr6j5gr.RescueResult?>,
           _isc.getType<_ianvh4p4.Ride?>,
           _isc.getType<_i2r9um8f.RideMatch?>,
           _isc.getType<_i8pskd3x.RideUser?>,
+          _isc.getType<List<String>>,
+          _isc.getType<List<_i5ne8hoo.GroupFare>>,
+          _isc.getType<List<_ib8n6vun.RescueOption>>,
           _isc.getType<List<_i5hljgy8.Ride>>,
+          _isc.getType<List<_ibpwrue2.RideMatch>>,
+          _isc.getType<Map<String, double>>,
           _isc.getType<List<double>>,
           _isc.getType<List<int>>,
+          _isc.getType<List<_iri47bt8.RideUser>>,
         ],
         modules: const [
           _iaic.Protocol.new,
@@ -62,7 +92,12 @@ class Protocol extends _isc.SerializationManager
         ],
         classNames: const [
           'Greeting',
+          'DriverProfile',
           'FareResult',
+          'GroupFare',
+          'GroupPlan',
+          'RescueOption',
+          'RescueResult',
           'Ride',
           'RideMatch',
           'RideUser',
@@ -96,8 +131,23 @@ class Protocol extends _isc.SerializationManager
     if (t == _izw8z7ou.Greeting) {
       return _izw8z7ou.Greeting.fromJson(data) as T;
     }
+    if (t == _iy66fi2g.DriverProfile) {
+      return _iy66fi2g.DriverProfile.fromJson(data) as T;
+    }
     if (t == _ifbnfzx6.FareResult) {
       return _ifbnfzx6.FareResult.fromJson(data) as T;
+    }
+    if (t == _i5ne8hoo.GroupFare) {
+      return _i5ne8hoo.GroupFare.fromJson(data) as T;
+    }
+    if (t == _ie1t5s4p.GroupPlan) {
+      return _ie1t5s4p.GroupPlan.fromJson(data) as T;
+    }
+    if (t == _ib8n6vun.RescueOption) {
+      return _ib8n6vun.RescueOption.fromJson(data) as T;
+    }
+    if (t == _ixr6j5gr.RescueResult) {
+      return _ixr6j5gr.RescueResult.fromJson(data) as T;
     }
     if (t == _ianvh4p4.Ride) {
       return _ianvh4p4.Ride.fromJson(data) as T;
@@ -111,8 +161,24 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_izw8z7ou.Greeting?>()) {
       return (data != null ? _izw8z7ou.Greeting.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_iy66fi2g.DriverProfile?>()) {
+      return (data != null ? _iy66fi2g.DriverProfile.fromJson(data) : null)
+          as T;
+    }
     if (t == _isc.getType<_ifbnfzx6.FareResult?>()) {
       return (data != null ? _ifbnfzx6.FareResult.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_i5ne8hoo.GroupFare?>()) {
+      return (data != null ? _i5ne8hoo.GroupFare.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_ie1t5s4p.GroupPlan?>()) {
+      return (data != null ? _ie1t5s4p.GroupPlan.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_ib8n6vun.RescueOption?>()) {
+      return (data != null ? _ib8n6vun.RescueOption.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_ixr6j5gr.RescueResult?>()) {
+      return (data != null ? _ixr6j5gr.RescueResult.fromJson(data) : null) as T;
     }
     if (t == _isc.getType<_ianvh4p4.Ride?>()) {
       return (data != null ? _ianvh4p4.Ride.fromJson(data) : null) as T;
@@ -123,8 +189,35 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_i8pskd3x.RideUser?>()) {
       return (data != null ? _i8pskd3x.RideUser.fromJson(data) : null) as T;
     }
+    if (t == List<String>) {
+      return (data as List).map((e) => deserialize<String>(e)).toList() as T;
+    }
+    if (t == List<_i5ne8hoo.GroupFare>) {
+      return (data as List)
+              .map((e) => deserialize<_i5ne8hoo.GroupFare>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_ib8n6vun.RescueOption>) {
+      return (data as List)
+              .map((e) => deserialize<_ib8n6vun.RescueOption>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_i5hljgy8.Ride>) {
       return (data as List).map((e) => deserialize<_i5hljgy8.Ride>(e)).toList()
+          as T;
+    }
+    if (t == List<_ibpwrue2.RideMatch>) {
+      return (data as List)
+              .map((e) => deserialize<_ibpwrue2.RideMatch>(e))
+              .toList()
+          as T;
+    }
+    if (t == Map<String, double>) {
+      return (data as Map).map(
+            (k, v) => MapEntry(deserialize<String>(k), deserialize<double>(v)),
+          )
           as T;
     }
     if (t == List<double>) {
@@ -132,6 +225,12 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == List<int>) {
       return (data as List).map((e) => deserialize<int>(e)).toList() as T;
+    }
+    if (t == List<_iri47bt8.RideUser>) {
+      return (data as List)
+              .map((e) => deserialize<_iri47bt8.RideUser>(e))
+              .toList()
+          as T;
     }
     final modules = deserializationMetadata.modulesForDeserialization(
       t,
@@ -149,7 +248,12 @@ class Protocol extends _isc.SerializationManager
   static String? getClassNameForType(Type type) {
     return switch (type) {
       _izw8z7ou.Greeting => 'Greeting',
+      _iy66fi2g.DriverProfile => 'DriverProfile',
       _ifbnfzx6.FareResult => 'FareResult',
+      _i5ne8hoo.GroupFare => 'GroupFare',
+      _ie1t5s4p.GroupPlan => 'GroupPlan',
+      _ib8n6vun.RescueOption => 'RescueOption',
+      _ixr6j5gr.RescueResult => 'RescueResult',
       _ianvh4p4.Ride => 'Ride',
       _i2r9um8f.RideMatch => 'RideMatch',
       _i8pskd3x.RideUser => 'RideUser',
@@ -169,8 +273,18 @@ class Protocol extends _isc.SerializationManager
     switch (data) {
       case _izw8z7ou.Greeting():
         return 'Greeting';
+      case _iy66fi2g.DriverProfile():
+        return 'DriverProfile';
       case _ifbnfzx6.FareResult():
         return 'FareResult';
+      case _i5ne8hoo.GroupFare():
+        return 'GroupFare';
+      case _ie1t5s4p.GroupPlan():
+        return 'GroupPlan';
+      case _ib8n6vun.RescueOption():
+        return 'RescueOption';
+      case _ixr6j5gr.RescueResult():
+        return 'RescueResult';
       case _ianvh4p4.Ride():
         return 'Ride';
       case _i2r9um8f.RideMatch():
@@ -202,8 +316,23 @@ class Protocol extends _isc.SerializationManager
     if (dataClassName == 'Greeting') {
       return deserialize<_izw8z7ou.Greeting>(data['data']);
     }
+    if (dataClassName == 'DriverProfile') {
+      return deserialize<_iy66fi2g.DriverProfile>(data['data']);
+    }
     if (dataClassName == 'FareResult') {
       return deserialize<_ifbnfzx6.FareResult>(data['data']);
+    }
+    if (dataClassName == 'GroupFare') {
+      return deserialize<_i5ne8hoo.GroupFare>(data['data']);
+    }
+    if (dataClassName == 'GroupPlan') {
+      return deserialize<_ie1t5s4p.GroupPlan>(data['data']);
+    }
+    if (dataClassName == 'RescueOption') {
+      return deserialize<_ib8n6vun.RescueOption>(data['data']);
+    }
+    if (dataClassName == 'RescueResult') {
+      return deserialize<_ixr6j5gr.RescueResult>(data['data']);
     }
     if (dataClassName == 'Ride') {
       return deserialize<_ianvh4p4.Ride>(data['data']);

@@ -31,8 +31,8 @@ class MatchCard extends StatelessWidget {
   Color get _scoreColor => matchScore >= 0.8
       ? const Color(0xFF00C896)
       : matchScore >= 0.6
-          ? Colors.orange
-          : Colors.redAccent;
+      ? Colors.orange
+      : Colors.redAccent;
 
   @override
   Widget build(BuildContext context) {
@@ -55,11 +55,14 @@ class MatchCard extends StatelessWidget {
               _RankBadge(rank: rank),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(name,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold)),
+                child: Text(
+                  name,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
               if (isRecurring) _DailyBadge(),
             ],
@@ -76,15 +79,13 @@ class MatchCard extends StatelessWidget {
           const SizedBox(height: 14),
 
           // Score bars
-          _ScoreBar(
-              label: 'Match',
-              value: matchScore,
-              color: _scoreColor),
+          _ScoreBar(label: 'Match', value: matchScore, color: _scoreColor),
           const SizedBox(height: 6),
           _ScoreBar(
-              label: 'Overlap',
-              value: overlapPercent,
-              color: const Color(0xFF1565C0)),
+            label: 'Overlap',
+            value: overlapPercent,
+            color: const Color(0xFF1565C0),
+          ),
           const SizedBox(height: 16),
 
           // CTA button
@@ -96,14 +97,18 @@ class MatchCard extends StatelessWidget {
                     ? const Color(0xFF00C896)
                     : const Color(0xFF1565C0),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
               onPressed: onSelect,
-              child: const Text('Request Match',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold)),
+              child: const Text(
+                'Request Match',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
           ),
         ],
@@ -122,17 +127,18 @@ class _RankBadge extends StatelessWidget {
       width: 32,
       height: 32,
       decoration: BoxDecoration(
-        color: rank == 1
-            ? const Color(0xFF00C896)
-            : const Color(0xFF0D1B2A),
+        color: rank == 1 ? const Color(0xFF00C896) : const Color(0xFF0D1B2A),
         shape: BoxShape.circle,
       ),
       child: Center(
-        child: Text('#$rank',
-            style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 12)),
+        child: Text(
+          '#$rank',
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+          ),
+        ),
       ),
     );
   }
@@ -147,19 +153,22 @@ class _DailyBadge extends StatelessWidget {
         color: const Color(0xFF1565C0).withOpacity(0.3),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: const Text('Daily',
-          style: TextStyle(color: Color(0xFF90CAF9), fontSize: 11)),
+      child: const Text(
+        'Daily',
+        style: TextStyle(color: Color(0xFF90CAF9), fontSize: 11),
+      ),
     );
   }
 }
 
 class _RouteRow extends StatelessWidget {
   final String pickup, drop, time, rideType;
-  const _RouteRow(
-      {required this.pickup,
-      required this.drop,
-      required this.time,
-      required this.rideType});
+  const _RouteRow({
+    required this.pickup,
+    required this.drop,
+    required this.time,
+    required this.rideType,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -167,35 +176,35 @@ class _RouteRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(Icons.trip_origin,
-                color: Color(0xFF00C896), size: 16),
+            const Icon(Icons.trip_origin, color: Color(0xFF00C896), size: 16),
             const SizedBox(width: 6),
             Expanded(
-                child: Text(pickup,
-                    style: const TextStyle(
-                        color: Colors.white70, fontSize: 13))),
-            const Icon(Icons.access_time,
-                color: Colors.white38, size: 14),
+              child: Text(
+                pickup,
+                style: const TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+            ),
+            const Icon(Icons.access_time, color: Colors.white38, size: 14),
             const SizedBox(width: 4),
-            Text(time,
-                style: const TextStyle(
-                    color: Colors.white38, fontSize: 13)),
+            Text(
+              time,
+              style: const TextStyle(color: Colors.white38, fontSize: 13),
+            ),
           ],
         ),
         const SizedBox(height: 4),
         Row(
           children: [
-            const Icon(Icons.location_on,
-                color: Colors.redAccent, size: 16),
+            const Icon(Icons.location_on, color: Colors.redAccent, size: 16),
             const SizedBox(width: 6),
             Expanded(
-                child: Text(drop,
-                    style: const TextStyle(
-                        color: Colors.white70, fontSize: 13))),
+              child: Text(
+                drop,
+                style: const TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+            ),
             Icon(
-              rideType == 'car'
-                  ? Icons.directions_car
-                  : Icons.two_wheeler,
+              rideType == 'car' ? Icons.directions_car : Icons.two_wheeler,
               color: Colors.white38,
               size: 16,
             ),
@@ -210,8 +219,11 @@ class _ScoreBar extends StatelessWidget {
   final String label;
   final double value;
   final Color color;
-  const _ScoreBar(
-      {required this.label, required this.value, required this.color});
+  const _ScoreBar({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -219,9 +231,10 @@ class _ScoreBar extends StatelessWidget {
       children: [
         SizedBox(
           width: 52,
-          child: Text(label,
-              style:
-                  const TextStyle(color: Colors.white54, fontSize: 12)),
+          child: Text(
+            label,
+            style: const TextStyle(color: Colors.white54, fontSize: 12),
+          ),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -236,11 +249,14 @@ class _ScoreBar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Text('${(value * 100).toInt()}%',
-            style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.bold,
-                fontSize: 13)),
+        Text(
+          '${(value * 100).toInt()}%',
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.bold,
+            fontSize: 13,
+          ),
+        ),
       ],
     );
   }

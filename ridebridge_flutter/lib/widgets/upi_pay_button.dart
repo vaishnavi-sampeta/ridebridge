@@ -9,12 +9,17 @@ class UpiPayButton extends StatefulWidget {
   final double amount;
   final VoidCallback? onSuccess;
 
+  /// When true the user is the driver: the link requests the passenger's
+  /// share instead of paying it.
+  final bool collectMode;
+
   const UpiPayButton({
     super.key,
     required this.upiId,
     required this.payeeName,
     required this.amount,
     this.onSuccess,
+    this.collectMode = false,
   });
 
   @override
@@ -72,8 +77,10 @@ class _UpiPayButtonState extends State<UpiPayButton> {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: const Color(0xFF1A2A3A),
-        title: const Text('No UPI App Found',
-            style: TextStyle(color: Colors.white)),
+        title: const Text(
+          'No UPI App Found',
+          style: TextStyle(color: Colors.white),
+        ),
         content: const Text(
           'Install GPay, PhonePe or Paytm to pay via UPI.',
           style: TextStyle(color: Colors.white70),
@@ -81,8 +88,7 @@ class _UpiPayButtonState extends State<UpiPayButton> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('OK',
-                style: TextStyle(color: Color(0xFF00C896))),
+            child: const Text('OK', style: TextStyle(color: Color(0xFF00C896))),
           ),
         ],
       ),
@@ -98,17 +104,21 @@ class _UpiPayButtonState extends State<UpiPayButton> {
           height: 56,
           child: ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor:
-                  _paid ? Colors.grey.shade700 : const Color(0xFF00C896),
+              backgroundColor: _paid
+                  ? Colors.grey.shade700
+                  : const Color(0xFF00C896),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
+                borderRadius: BorderRadius.circular(14),
+              ),
             ),
             icon: _loading
                 ? const SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
-                        color: Colors.white, strokeWidth: 2),
+                      color: Colors.white,
+                      strokeWidth: 2,
+                    ),
                   )
                 : Icon(
                     _paid ? Icons.check_circle : Icons.payment,
@@ -117,11 +127,14 @@ class _UpiPayButtonState extends State<UpiPayButton> {
             label: Text(
               _paid
                   ? '✓ Payment Initiated'
-                  : 'Pay ₹${widget.amount.toStringAsFixed(0)} via UPI',
+                  : (widget.collectMode
+                        ? 'Request ₹${widget.amount.toStringAsFixed(0)} via UPI'
+                        : 'Pay ₹${widget.amount.toStringAsFixed(0)} via UPI'),
               style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white),
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
             ),
             onPressed: (_paid || _loading) ? null : _launch,
           ),
@@ -130,7 +143,9 @@ class _UpiPayButtonState extends State<UpiPayButton> {
         Text(
           _paid
               ? 'Check GPay / PhonePe to confirm'
-              : 'Opens GPay · PhonePe · Paytm',
+              : (widget.collectMode
+                    ? 'Sends a UPI request to your partner'
+                    : 'Opens GPay · PhonePe · Paytm'),
           style: const TextStyle(color: Colors.white38, fontSize: 12),
           textAlign: TextAlign.center,
         ),

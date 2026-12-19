@@ -1,0 +1,11 @@
+class: RescueOption
+fields:
+  kind:             String    # 'carpool' | 'driver' | 'bus' | 'metro' | 'wait'
+  title:            String
+  detail:           String
+  costRupees:       double
+  etaMinutes:       double    # minutes until arrival at the destination
+  rideId:           int?      # set for carpool/driver options
+  partnerName:      String?
+  upiId:            String?
+  availableSeats:   int?

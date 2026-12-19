@@ -1,0 +1,10 @@
+class: DriverProfile
+table: driver_profiles
+fields:
+  authUserId: String
+  licenceNumber: String
+  licencePhoto: String?
+  vehicleModel: String
+  vehicleNumber: String
+  seatsAvailable: int
+  createdAt: DateTime

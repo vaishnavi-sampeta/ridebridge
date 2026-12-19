@@ -16,10 +16,12 @@ abstract class RideUser
     implements _isc.SerializableModel, _isc.ProtocolSerialization {
   RideUser._({
     this.id,
+    this.authUserId,
     required this.name,
     required this.phone,
-    required this.email,
+    this.email,
     this.upiId,
+    this.role,
     required this.reliabilityScore,
     required this.totalRides,
     required this.createdAt,
@@ -27,10 +29,12 @@ abstract class RideUser
 
   factory RideUser({
     int? id,
+    String? authUserId,
     required String name,
     required String phone,
-    required String email,
+    String? email,
     String? upiId,
+    String? role,
     required double reliabilityScore,
     required int totalRides,
     required DateTime createdAt,
@@ -39,10 +43,12 @@ abstract class RideUser
   factory RideUser.fromJson(Map<String, dynamic> jsonSerialization) {
     return RideUser(
       id: jsonSerialization['id'] as int?,
+      authUserId: jsonSerialization['authUserId'] as String?,
       name: jsonSerialization['name'] as String,
       phone: jsonSerialization['phone'] as String,
-      email: jsonSerialization['email'] as String,
+      email: jsonSerialization['email'] as String?,
       upiId: jsonSerialization['upiId'] as String?,
+      role: jsonSerialization['role'] as String?,
       reliabilityScore: (jsonSerialization['reliabilityScore'] as num)
           .toDouble(),
       totalRides: jsonSerialization['totalRides'] as int,
@@ -57,13 +63,17 @@ abstract class RideUser
   /// the id will be null.
   int? id;
 
+  String? authUserId;
+
   String name;
 
   String phone;
 
-  String email;
+  String? email;
 
   String? upiId;
+
+  String? role;
 
   double reliabilityScore;
 
@@ -76,10 +86,12 @@ abstract class RideUser
   @_isc.useResult
   RideUser copyWith({
     int? id,
+    String? authUserId,
     String? name,
     String? phone,
     String? email,
     String? upiId,
+    String? role,
     double? reliabilityScore,
     int? totalRides,
     DateTime? createdAt,
@@ -89,10 +101,12 @@ abstract class RideUser
     return {
       '__className__': 'RideUser',
       if (id != null) 'id': id,
+      if (authUserId != null) 'authUserId': authUserId,
       'name': name,
       'phone': phone,
-      'email': email,
+      if (email != null) 'email': email,
       if (upiId != null) 'upiId': upiId,
+      if (role != null) 'role': role,
       'reliabilityScore': reliabilityScore,
       'totalRides': totalRides,
       'createdAt': createdAt.toJson(),
@@ -104,10 +118,12 @@ abstract class RideUser
     return {
       '__className__': 'RideUser',
       if (id != null) 'id': id,
+      if (authUserId != null) 'authUserId': authUserId,
       'name': name,
       'phone': phone,
-      'email': email,
+      if (email != null) 'email': email,
       if (upiId != null) 'upiId': upiId,
+      if (role != null) 'role': role,
       'reliabilityScore': reliabilityScore,
       'totalRides': totalRides,
       'createdAt': createdAt.toJson(),
@@ -125,19 +141,23 @@ class _Undefined {}
 class _RideUserImpl extends RideUser {
   _RideUserImpl({
     int? id,
+    String? authUserId,
     required String name,
     required String phone,
-    required String email,
+    String? email,
     String? upiId,
+    String? role,
     required double reliabilityScore,
     required int totalRides,
     required DateTime createdAt,
   }) : super._(
          id: id,
+         authUserId: authUserId,
          name: name,
          phone: phone,
          email: email,
          upiId: upiId,
+         role: role,
          reliabilityScore: reliabilityScore,
          totalRides: totalRides,
          createdAt: createdAt,
@@ -149,20 +169,24 @@ class _RideUserImpl extends RideUser {
   @override
   RideUser copyWith({
     Object? id = _Undefined,
+    Object? authUserId = _Undefined,
     String? name,
     String? phone,
-    String? email,
+    Object? email = _Undefined,
     Object? upiId = _Undefined,
+    Object? role = _Undefined,
     double? reliabilityScore,
     int? totalRides,
     DateTime? createdAt,
   }) {
     return RideUser(
       id: id is int? ? id : this.id,
+      authUserId: authUserId is String? ? authUserId : this.authUserId,
       name: name ?? this.name,
       phone: phone ?? this.phone,
-      email: email ?? this.email,
+      email: email is String? ? email : this.email,
       upiId: upiId is String? ? upiId : this.upiId,
+      role: role is String? ? role : this.role,
       reliabilityScore: reliabilityScore ?? this.reliabilityScore,
       totalRides: totalRides ?? this.totalRides,
       createdAt: createdAt ?? this.createdAt,

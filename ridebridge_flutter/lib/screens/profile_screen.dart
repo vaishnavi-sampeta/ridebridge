@@ -23,16 +23,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('Profile',
-            style:
-                TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Profile',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
         actions: [
           TextButton(
             onPressed: () => setState(() => _editing = !_editing),
             child: Text(
               _editing ? 'Save' : 'Edit',
               style: const TextStyle(
-                  color: Color(0xFF00C896), fontWeight: FontWeight.bold),
+                color: Color(0xFF00C896),
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],
@@ -48,8 +51,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Icon(Icons.person, size: 48, color: Colors.white),
             ),
             const SizedBox(height: 8),
-            const Text('⭐ 4.8 Reliability Score',
-                style: TextStyle(color: Color(0xFF00C896), fontSize: 14)),
+            const Text(
+              '⭐ 4.8 Reliability Score',
+              style: TextStyle(color: Color(0xFF00C896), fontSize: 14),
+            ),
             const SizedBox(height: 24),
 
             // Stats row
@@ -97,21 +102,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF00C896),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                   onPressed: () {
                     setState(() => _editing = false);
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                          content: Text('Profile updated!'),
-                          backgroundColor: Color(0xFF00C896)),
+                        content: Text('Profile updated!'),
+                        backgroundColor: Color(0xFF00C896),
+                      ),
                     );
                   },
-                  child: const Text('Save Profile',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16)),
+                  child: const Text(
+                    'Save Profile',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
                 ),
               ),
           ],
@@ -137,15 +147,19 @@ class _StatCard extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Text(value,
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18)),
+            Text(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
+            ),
             const SizedBox(height: 4),
-            Text(label,
-                style: const TextStyle(
-                    color: Colors.white54, fontSize: 12)),
+            Text(
+              label,
+              style: const TextStyle(color: Colors.white54, fontSize: 12),
+            ),
           ],
         ),
       ),
@@ -175,8 +189,10 @@ class _ProfileField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label,
-            style: const TextStyle(color: Colors.white54, fontSize: 12)),
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white54, fontSize: 12),
+        ),
         const SizedBox(height: 6),
         TextField(
           controller: controller,
@@ -196,7 +212,9 @@ class _ProfileField extends StatelessWidget {
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
-                  color: Color(0xFF00C896), width: 1.5),
+                color: Color(0xFF00C896),
+                width: 1.5,
+              ),
             ),
             disabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),

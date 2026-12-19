@@ -1,0 +1,10 @@
+class: RescueResult
+fields:
+  rideId:           int
+  rideLabel:        String    # 'Miyapur → BVRIT Hyderabad'
+  options:          List<RescueOption>
+  recommendedKind:   String
+  recommendedTitle:  String
+  recommendedDetail: String
+  recommendedCost:  double
+  recommendedEta:   double

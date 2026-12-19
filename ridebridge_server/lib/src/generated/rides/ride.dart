@@ -24,6 +24,8 @@ abstract class Ride implements _is.TableRow<int?>, _is.ProtocolSerialization {
     required this.dropLng,
     required this.dropAddress,
     required this.rideType,
+    required this.role,
+    this.availableSeats,
     required this.departureTime,
     required this.flexMinutes,
     required this.isRecurring,
@@ -42,6 +44,8 @@ abstract class Ride implements _is.TableRow<int?>, _is.ProtocolSerialization {
     required double dropLng,
     required String dropAddress,
     required String rideType,
+    required String role,
+    int? availableSeats,
     required DateTime departureTime,
     required int flexMinutes,
     required bool isRecurring,
@@ -61,6 +65,8 @@ abstract class Ride implements _is.TableRow<int?>, _is.ProtocolSerialization {
       dropLng: (jsonSerialization['dropLng'] as num).toDouble(),
       dropAddress: jsonSerialization['dropAddress'] as String,
       rideType: jsonSerialization['rideType'] as String,
+      role: jsonSerialization['role'] as String,
+      availableSeats: jsonSerialization['availableSeats'] as int?,
       departureTime: _is.DateTimeJsonExtension.fromJson(
         jsonSerialization['departureTime'],
       ),
@@ -99,6 +105,10 @@ abstract class Ride implements _is.TableRow<int?>, _is.ProtocolSerialization {
 
   String rideType;
 
+  String role;
+
+  int? availableSeats;
+
   DateTime departureTime;
 
   int flexMinutes;
@@ -127,6 +137,8 @@ abstract class Ride implements _is.TableRow<int?>, _is.ProtocolSerialization {
     double? dropLng,
     String? dropAddress,
     String? rideType,
+    String? role,
+    int? availableSeats,
     DateTime? departureTime,
     int? flexMinutes,
     bool? isRecurring,
@@ -147,6 +159,8 @@ abstract class Ride implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'dropLng': dropLng,
       'dropAddress': dropAddress,
       'rideType': rideType,
+      'role': role,
+      if (availableSeats != null) 'availableSeats': availableSeats,
       'departureTime': departureTime.toJson(),
       'flexMinutes': flexMinutes,
       'isRecurring': isRecurring,
@@ -169,6 +183,8 @@ abstract class Ride implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'dropLng': dropLng,
       'dropAddress': dropAddress,
       'rideType': rideType,
+      'role': role,
+      if (availableSeats != null) 'availableSeats': availableSeats,
       'departureTime': departureTime.toJson(),
       'flexMinutes': flexMinutes,
       'isRecurring': isRecurring,
@@ -219,6 +235,8 @@ class _RideImpl extends Ride {
     required double dropLng,
     required String dropAddress,
     required String rideType,
+    required String role,
+    int? availableSeats,
     required DateTime departureTime,
     required int flexMinutes,
     required bool isRecurring,
@@ -235,6 +253,8 @@ class _RideImpl extends Ride {
          dropLng: dropLng,
          dropAddress: dropAddress,
          rideType: rideType,
+         role: role,
+         availableSeats: availableSeats,
          departureTime: departureTime,
          flexMinutes: flexMinutes,
          isRecurring: isRecurring,
@@ -257,6 +277,8 @@ class _RideImpl extends Ride {
     double? dropLng,
     String? dropAddress,
     String? rideType,
+    String? role,
+    Object? availableSeats = _Undefined,
     DateTime? departureTime,
     int? flexMinutes,
     bool? isRecurring,
@@ -274,6 +296,10 @@ class _RideImpl extends Ride {
       dropLng: dropLng ?? this.dropLng,
       dropAddress: dropAddress ?? this.dropAddress,
       rideType: rideType ?? this.rideType,
+      role: role ?? this.role,
+      availableSeats: availableSeats is int?
+          ? availableSeats
+          : this.availableSeats,
       departureTime: departureTime ?? this.departureTime,
       flexMinutes: flexMinutes ?? this.flexMinutes,
       isRecurring: isRecurring ?? this.isRecurring,
@@ -327,6 +353,16 @@ class RideUpdateTable extends _is.UpdateTable<RideTable> {
 
   _is.ColumnValue<String, String> rideType(String value) => _is.ColumnValue(
     table.rideType,
+    value,
+  );
+
+  _is.ColumnValue<String, String> role(String value) => _is.ColumnValue(
+    table.role,
+    value,
+  );
+
+  _is.ColumnValue<int, int> availableSeats(int? value) => _is.ColumnValue(
+    table.availableSeats,
     value,
   );
 
@@ -399,6 +435,14 @@ class RideTable extends _is.Table<int?> {
       'rideType',
       this,
     );
+    role = _is.ColumnString(
+      'role',
+      this,
+    );
+    availableSeats = _is.ColumnInt(
+      'availableSeats',
+      this,
+    );
     departureTime = _is.ColumnDateTime(
       'departureTime',
       this,
@@ -443,6 +487,10 @@ class RideTable extends _is.Table<int?> {
 
   late final _is.ColumnString rideType;
 
+  late final _is.ColumnString role;
+
+  late final _is.ColumnInt availableSeats;
+
   late final _is.ColumnDateTime departureTime;
 
   late final _is.ColumnInt flexMinutes;
@@ -466,6 +514,8 @@ class RideTable extends _is.Table<int?> {
     dropLng,
     dropAddress,
     rideType,
+    role,
+    availableSeats,
     departureTime,
     flexMinutes,
     isRecurring,

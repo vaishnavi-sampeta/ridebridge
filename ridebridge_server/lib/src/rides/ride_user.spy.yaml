@@ -1,10 +1,12 @@
 class: RideUser
 table: ride_users
 fields:
+  authUserId: String?
   name:               String
   phone:              String
-  email:              String
+  email:              String?
   upiId:              String?
+  role:               String?         # 'driver' | 'passenger'
   reliabilityScore:   double
   totalRides:         int
   createdAt:          DateTime

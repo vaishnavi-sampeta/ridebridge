@@ -1,0 +1,10 @@
+class: GroupFare
+fields:
+  name:             String    # passenger or 'Driver (you)'
+  role:             String    # 'driver' | 'passenger'
+  pickupAddress:    String
+  dropAddress:      String
+  fareRupees:       double    # this rider's segment-based share
+  detourKm:         double    # extra km caused by this rider's pickup
+  delayMinutes:     double    # extra arrival delay caused by this rider
+  upiId:            String?

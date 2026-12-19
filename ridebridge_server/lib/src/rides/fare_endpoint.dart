@@ -1,43 +1,43 @@
 import 'package:serverpod/serverpod.dart';
+
 import '../generated/protocol.dart';
 import '../services/fare_calculator.dart';
 
+/// Fare endpoint. The money between two matched riders is always exactly
+/// fuel + toll: RideBridge adds no surge, no waiting fee and no cut.
 class FareEndpoint extends Endpoint {
-  /// Calculate full proportional fare split.
+  /// Calculate the proportional fare split.
   ///
-  /// Detour → Person B pays (they caused it)
-  /// Waiting (B late) → Person B pays
-  /// Waiting (A early) → Person A pays
-  /// Surge → based on departure time
+  /// Cost cap: totalCost == fuelCost + tollAmount, always. fuelCost includes
+  /// shared fuel, each person's solo fuel and the detour fuel the passenger
+  /// caused, all at the real fuel price and mileage.
   Future<FareResult> calculateFare(
     Session session, {
     required double totalDistKmA,
     required double totalDistKmB,
     required double sharedKm,
     required double detourKmForB,
-    required double waitingMinutesB,
-    required double waitingMinutesA,
     required double fuelPricePerLitre,
     required double mileageKmpl,
     required double tollAmount,
-    required DateTime departureTime,
   }) async {
     final result = ProportionalFareCalculator.calculate(
       totalDistKmA: totalDistKmA,
       totalDistKmB: totalDistKmB,
       sharedKm: sharedKm,
       detourKmForB: detourKmForB,
-      waitingMinutesA: waitingMinutesA,
-      waitingMinutesB: waitingMinutesB,
       fuelPrice: fuelPricePerLitre,
       mileage: mileageKmpl,
       tollAmount: tollAmount,
-      departureTime: departureTime,
     );
 
+    if (!result.costCapHolds) {
+      throw StateError('Cost cap violated: fuel + toll != total');
+    }
+
     return FareResult(
-      fuelCost: result.sharedFuel + result.soloFuelA + result.soloFuelB,
-      tollAmount: tollAmount,
+      fuelCost: result.fuelCostTotal,
+      tollAmount: result.tollTotal,
       detourCost: result.detourCost,
       totalCost: result.totalCost,
       perPersonShare: result.totalCost / 2,
