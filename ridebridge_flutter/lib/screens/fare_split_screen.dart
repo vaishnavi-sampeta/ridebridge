@@ -3,7 +3,8 @@ import '../widgets/upi_pay_button.dart';
 
 class FareSplitScreen extends StatefulWidget {
   final String partnerName;
-  const FareSplitScreen({super.key, required this.partnerName});
+  final String partnerUpiId;
+  const FareSplitScreen({super.key, required this.partnerName, this.partnerUpiId = ''});
 
   @override
   State<FareSplitScreen> createState() => _FareSplitScreenState();

@@ -53,7 +53,58 @@ class HomeScreen extends StatelessWidget {
               'Smart matching based on your route and schedule.',
               style: TextStyle(color: Colors.white54, fontSize: 15),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 20),
+
+            // Feature 4: CO2 saved counter
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1A2A3A),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                    color: const Color(0xFF00C896).withOpacity(0.3)),
+              ),
+              child: Row(
+                children: [
+                  const Text('🌱', style: TextStyle(fontSize: 28)),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Community Impact',
+                            style: TextStyle(
+                                color: Colors.white54,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600)),
+                        SizedBox(height: 4),
+                        Text('18.4 kg CO₂ saved',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold)),
+                        Text('across 24 shared rides',
+                            style: TextStyle(
+                                color: Colors.white38, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text('🌳',
+                          style: TextStyle(fontSize: 22)),
+                      const Text('= 1.8 trees',
+                          style: TextStyle(
+                              color: Color(0xFF00C896),
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
 
             // Post Ride Button
             _ActionCard(

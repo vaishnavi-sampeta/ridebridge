@@ -17,11 +17,26 @@ class _PostRideScreenState extends State<PostRideScreen> {
   DateTime _departureTime = DateTime.now().add(const Duration(hours: 1));
   int _flexMinutes = 15;
   bool _isRecurring = false;
+  bool _autoPost = false; // Feature 7: auto-post toggle
   final Map<String, bool> _days = {
     'Mon': false, 'Tue': false, 'Wed': false,
     'Thu': false, 'Fri': false,
   };
   bool _isLoading = false;
+
+  // Feature 8: Preset locations
+  static const _presetLocations = [
+    'BVRIT Hyderabad',
+    'Hitech City Metro',
+    'Gachibowli',
+    'Madhapur',
+    'Kukatpally',
+    'KPHB Colony',
+    'Miyapur',
+    'Ameerpet',
+    'Secunderabad',
+    'LB Nagar',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -44,21 +59,23 @@ class _PostRideScreenState extends State<PostRideScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _SectionLabel('Pickup Location'),
-              _InputField(
+              _PresetDropdown(
                 controller: _pickupController,
-                hint: 'e.g. BVRIT Hyderabad',
+                hint: 'Select or type pickup',
                 icon: Icons.location_on,
                 iconColor: const Color(0xFF00C896),
+                presets: _presetLocations,
                 validator: (v) => v!.isEmpty ? 'Enter pickup' : null,
               ),
               const SizedBox(height: 16),
 
               _SectionLabel('Drop Location'),
-              _InputField(
+              _PresetDropdown(
                 controller: _dropController,
-                hint: 'e.g. Hitech City Metro',
+                hint: 'Select or type drop',
                 icon: Icons.location_on,
                 iconColor: Colors.redAccent,
+                presets: _presetLocations,
                 validator: (v) => v!.isEmpty ? 'Enter drop' : null,
               ),
               const SizedBox(height: 20),
@@ -158,6 +175,49 @@ class _PostRideScreenState extends State<PostRideScreen> {
                           setState(() => _days[day] = v),
                     );
                   }).toList(),
+                ),
+                const SizedBox(height: 16),
+                // Feature 7: Auto-post toggle
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1A2A3A),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _autoPost
+                          ? const Color(0xFF00C896).withOpacity(0.5)
+                          : Colors.transparent,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.autorenew,
+                          color: Color(0xFF00C896), size: 20),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Auto-post every week',
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold)),
+                            Text(
+                                'Automatically repost this ride on selected days',
+                                style: TextStyle(
+                                    color: Colors.white38,
+                                    fontSize: 11)),
+                          ],
+                        ),
+                      ),
+                      Switch(
+                        value: _autoPost,
+                        activeColor: const Color(0xFF00C896),
+                        onChanged: (v) =>
+                            setState(() => _autoPost = v),
+                      ),
+                    ],
+                  ),
                 ),
               ],
 
@@ -334,6 +394,98 @@ class _RideTypeChip extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+// Feature 8: Preset locations dropdown
+class _PresetDropdown extends StatefulWidget {
+  final TextEditingController controller;
+  final String hint;
+  final IconData icon;
+  final Color iconColor;
+  final List<String> presets;
+  final String? Function(String?) validator;
+
+  const _PresetDropdown({
+    required this.controller,
+    required this.hint,
+    required this.icon,
+    required this.iconColor,
+    required this.presets,
+    required this.validator,
+  });
+
+  @override
+  State<_PresetDropdown> createState() => _PresetDropdownState();
+}
+
+class _PresetDropdownState extends State<_PresetDropdown> {
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextFormField(
+          controller: widget.controller,
+          style: const TextStyle(color: Colors.white),
+          validator: widget.validator,
+          decoration: InputDecoration(
+            hintText: widget.hint,
+            hintStyle: const TextStyle(color: Colors.white38),
+            prefixIcon: Icon(widget.icon, color: widget.iconColor),
+            filled: true,
+            fillColor: const Color(0xFF1A2A3A),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide:
+                  const BorderSide(color: Color(0xFF00C896), width: 1.5),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: widget.presets.map((loc) {
+              return GestureDetector(
+                onTap: () {
+                  setState(() => widget.controller.text = loc);
+                },
+                child: Container(
+                  margin: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: widget.controller.text == loc
+                        ? widget.iconColor.withOpacity(0.2)
+                        : const Color(0xFF1A2A3A),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: widget.controller.text == loc
+                          ? widget.iconColor
+                          : Colors.transparent,
+                    ),
+                  ),
+                  child: Text(
+                    loc,
+                    style: TextStyle(
+                      color: widget.controller.text == loc
+                          ? widget.iconColor
+                          : Colors.white54,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ],
     );
   }
 }
