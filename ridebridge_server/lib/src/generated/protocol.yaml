@@ -16,11 +16,21 @@ jwtRefresh:
 greeting:
   - hello:
 fare:
-  - acceptMatch:
-  - rejectMatch:
+  - calculateFare:
   - generateUpiLink:
+  - saveFareToMatch:
 match:
   - acceptMatch:
   - rejectMatch:
   - getActiveMatch:
   - completeRide:
+ride:
+  - postRide:
+  - findMatches:
+  - getMatchScores:
+  - myRides:
+user:
+  - saveProfile:
+  - getProfile:
+  - updateUpiId:
+  - updateReliabilityScore:

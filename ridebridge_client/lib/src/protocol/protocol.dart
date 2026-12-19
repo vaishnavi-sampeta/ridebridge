@@ -11,16 +11,19 @@
 // ignore_for_file: dead_code, unnecessary_type_check
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:ridebridge_client/src/protocol/rides/ride.dart' as _i5hljgy8;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
     as _iaic;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import 'greetings/greeting.dart' as _izw8z7ou;
+import 'rides/fare_result.dart' as _ifbnfzx6;
 import 'rides/ride.dart' as _ianvh4p4;
 import 'rides/ride_match.dart' as _i2r9um8f;
 import 'rides/ride_user.dart' as _i8pskd3x;
 export 'greetings/greeting.dart';
+export 'rides/fare_result.dart';
 export 'rides/ride.dart';
 export 'rides/ride_match.dart';
 export 'rides/ride_user.dart';
@@ -40,13 +43,18 @@ class Protocol extends _isc.SerializationManager
         this,
         types: const [
           _isc.getType<_izw8z7ou.Greeting>,
+          _isc.getType<_ifbnfzx6.FareResult>,
           _isc.getType<_ianvh4p4.Ride>,
           _isc.getType<_i2r9um8f.RideMatch>,
           _isc.getType<_i8pskd3x.RideUser>,
           _isc.getType<_izw8z7ou.Greeting?>,
+          _isc.getType<_ifbnfzx6.FareResult?>,
           _isc.getType<_ianvh4p4.Ride?>,
           _isc.getType<_i2r9um8f.RideMatch?>,
           _isc.getType<_i8pskd3x.RideUser?>,
+          _isc.getType<List<_i5hljgy8.Ride>>,
+          _isc.getType<List<double>>,
+          _isc.getType<List<int>>,
         ],
         modules: const [
           _iaic.Protocol.new,
@@ -54,6 +62,7 @@ class Protocol extends _isc.SerializationManager
         ],
         classNames: const [
           'Greeting',
+          'FareResult',
           'Ride',
           'RideMatch',
           'RideUser',
@@ -87,6 +96,9 @@ class Protocol extends _isc.SerializationManager
     if (t == _izw8z7ou.Greeting) {
       return _izw8z7ou.Greeting.fromJson(data) as T;
     }
+    if (t == _ifbnfzx6.FareResult) {
+      return _ifbnfzx6.FareResult.fromJson(data) as T;
+    }
     if (t == _ianvh4p4.Ride) {
       return _ianvh4p4.Ride.fromJson(data) as T;
     }
@@ -99,6 +111,9 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_izw8z7ou.Greeting?>()) {
       return (data != null ? _izw8z7ou.Greeting.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_ifbnfzx6.FareResult?>()) {
+      return (data != null ? _ifbnfzx6.FareResult.fromJson(data) : null) as T;
+    }
     if (t == _isc.getType<_ianvh4p4.Ride?>()) {
       return (data != null ? _ianvh4p4.Ride.fromJson(data) : null) as T;
     }
@@ -107,6 +122,16 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isc.getType<_i8pskd3x.RideUser?>()) {
       return (data != null ? _i8pskd3x.RideUser.fromJson(data) : null) as T;
+    }
+    if (t == List<_i5hljgy8.Ride>) {
+      return (data as List).map((e) => deserialize<_i5hljgy8.Ride>(e)).toList()
+          as T;
+    }
+    if (t == List<double>) {
+      return (data as List).map((e) => deserialize<double>(e)).toList() as T;
+    }
+    if (t == List<int>) {
+      return (data as List).map((e) => deserialize<int>(e)).toList() as T;
     }
     final modules = deserializationMetadata.modulesForDeserialization(
       t,
@@ -124,6 +149,7 @@ class Protocol extends _isc.SerializationManager
   static String? getClassNameForType(Type type) {
     return switch (type) {
       _izw8z7ou.Greeting => 'Greeting',
+      _ifbnfzx6.FareResult => 'FareResult',
       _ianvh4p4.Ride => 'Ride',
       _i2r9um8f.RideMatch => 'RideMatch',
       _i8pskd3x.RideUser => 'RideUser',
@@ -143,6 +169,8 @@ class Protocol extends _isc.SerializationManager
     switch (data) {
       case _izw8z7ou.Greeting():
         return 'Greeting';
+      case _ifbnfzx6.FareResult():
+        return 'FareResult';
       case _ianvh4p4.Ride():
         return 'Ride';
       case _i2r9um8f.RideMatch():
@@ -173,6 +201,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'Greeting') {
       return deserialize<_izw8z7ou.Greeting>(data['data']);
+    }
+    if (dataClassName == 'FareResult') {
+      return deserialize<_ifbnfzx6.FareResult>(data['data']);
     }
     if (dataClassName == 'Ride') {
       return deserialize<_ianvh4p4.Ride>(data['data']);

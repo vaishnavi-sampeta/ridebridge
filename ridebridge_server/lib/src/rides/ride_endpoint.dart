@@ -17,9 +17,10 @@ class RideEndpoint extends Endpoint {
     required int flexMinutes,
     required bool isRecurring,
     String? recurringDays,
+    required int userId,
   }) async {
     final ride = Ride(
-      userId: session.auth.authenticatedUserId ?? 0,
+      userId: userId,
       pickupLat: pickupLat,
       pickupLng: pickupLng,
       pickupAddress: pickupAddress,
@@ -40,45 +41,51 @@ class RideEndpoint extends Endpoint {
   }
 
   /// Find top 3 matching rides for a given ride ID.
-  Future<List<RideMatchResult>> findMatches(
-      Session session, int rideId) async {
-    // Fetch the requesting ride
+  Future<List<Ride>> findMatches(Session session, int rideId) async {
     final myRide = await Ride.db.findById(session, rideId);
     if (myRide == null) return [];
 
-    // Fetch all rides in 'searching' status (excluding own)
     final candidates = await Ride.db.find(
       session,
       where: (r) => r.status.equals('searching') & r.id.notEquals(rideId),
     );
 
-    // Build RideRequest objects for the engine
     final myRequest = _toRequest(myRide);
     final candidateRequests = candidates.map(_toRequest).toList();
-
     final matches = MatchingEngine.findMatches(myRequest, candidateRequests);
 
-    // Build result list with ride details
-    final results = <RideMatchResult>[];
-    for (final match in matches) {
-      final rideB = candidates.firstWhere((r) => r.id == match.ride.id);
-      results.add(RideMatchResult(
-        ride: rideB,
-        matchScore: match.matchScore,
-        overlapPercent: match.overlapPercent,
-      ));
-    }
-    return results;
+    return matches.map((m) {
+      return candidates.firstWhere((r) => r.id == m.ride.id);
+    }).toList();
   }
 
-  /// Get all rides posted by the current user.
-  Future<List<Ride>> myRides(Session session) async {
-    final userId = session.auth.authenticatedUserId ?? 0;
+  /// Get match scores for a list of candidate ride IDs relative to a base ride.
+  Future<List<double>> getMatchScores(
+      Session session, int rideId, List<int> candidateIds) async {
+    final myRide = await Ride.db.findById(session, rideId);
+    if (myRide == null) return [];
+
+    final candidates = await Ride.db.find(
+      session,
+      where: (r) => r.id.inSet(candidateIds.toSet()),
+    );
+
+    final myRequest = _toRequest(myRide);
+    final allMatches = MatchingEngine.findMatches(
+        myRequest, candidates.map(_toRequest).toList());
+
+    return candidateIds.map((id) {
+      final match = allMatches.where((m) => m.ride.id == id).firstOrNull;
+      return match?.matchScore ?? 0.0;
+    }).toList();
+  }
+
+  /// Get all rides posted by a specific user.
+  Future<List<Ride>> myRides(Session session, int userId) async {
     return await Ride.db.find(
       session,
       where: (r) => r.userId.equals(userId),
       orderBy: (r) => r.createdAt,
-      orderDescending: true,
     );
   }
 
@@ -96,17 +103,4 @@ class RideEndpoint extends Endpoint {
       recurringDays: r.recurringDays?.split(','),
     );
   }
-}
-
-/// Result returned to the Flutter client.
-class RideMatchResult {
-  final Ride ride;
-  final double matchScore;
-  final double overlapPercent;
-
-  RideMatchResult({
-    required this.ride,
-    required this.matchScore,
-    required this.overlapPercent,
-  });
 }

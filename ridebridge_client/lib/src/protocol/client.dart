@@ -14,8 +14,13 @@ import 'dart:async' as _ida;
 import 'package:http/http.dart' as _i85jenna;
 import 'package:ridebridge_client/src/protocol/greetings/greeting.dart'
     as _iei0b1ew;
+import 'package:ridebridge_client/src/protocol/rides/fare_result.dart'
+    as _ig89l8iu;
+import 'package:ridebridge_client/src/protocol/rides/ride.dart' as _i5hljgy8;
 import 'package:ridebridge_client/src/protocol/rides/ride_match.dart'
     as _ibpwrue2;
+import 'package:ridebridge_client/src/protocol/rides/ride_user.dart'
+    as _iri47bt8;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -379,33 +384,26 @@ class EndpointFare extends _isc.EndpointRef {
   @override
   String get name => 'fare';
 
-  /// Accept a match and store fare details.
-  _ida.Future<_ibpwrue2.RideMatch> acceptMatch({
-    required int rideAId,
-    required int rideBId,
-    required double fareTotal,
+  /// Calculate fare split between two riders.
+  _ida.Future<_ig89l8iu.FareResult> calculateFare({
+    required double distanceKm,
+    required double fuelPricePerLitre,
+    required double mileageKmpl,
     required double tollAmount,
     required double detourKm,
-  }) => caller.callServerEndpoint<_ibpwrue2.RideMatch>(
+  }) => caller.callServerEndpoint<_ig89l8iu.FareResult>(
     'fare',
-    'acceptMatch',
+    'calculateFare',
     {
-      'rideAId': rideAId,
-      'rideBId': rideBId,
-      'fareTotal': fareTotal,
+      'distanceKm': distanceKm,
+      'fuelPricePerLitre': fuelPricePerLitre,
+      'mileageKmpl': mileageKmpl,
       'tollAmount': tollAmount,
       'detourKm': detourKm,
     },
   );
 
-  /// Reject a match.
-  _ida.Future<void> rejectMatch(int rideId) => caller.callServerEndpoint<void>(
-    'fare',
-    'rejectMatch',
-    {'rideId': rideId},
-  );
-
-  /// Generate UPI deep link for payment.
+  /// Generate a UPI deep link string.
   _ida.Future<String> generateUpiLink({
     required String upiId,
     required String payeeName,
@@ -417,6 +415,29 @@ class EndpointFare extends _isc.EndpointRef {
       'upiId': upiId,
       'payeeName': payeeName,
       'amount': amount,
+    },
+  );
+
+  /// Store fare details when a match is accepted.
+  _ida.Future<_ibpwrue2.RideMatch> saveFareToMatch({
+    required int rideAId,
+    required int rideBId,
+    required double overlapPercent,
+    required double matchScore,
+    required double fareTotal,
+    required double tollAmount,
+    required double detourKm,
+  }) => caller.callServerEndpoint<_ibpwrue2.RideMatch>(
+    'fare',
+    'saveFareToMatch',
+    {
+      'rideAId': rideAId,
+      'rideBId': rideBId,
+      'overlapPercent': overlapPercent,
+      'matchScore': matchScore,
+      'fareTotal': fareTotal,
+      'tollAmount': tollAmount,
+      'detourKm': detourKm,
     },
   );
 }
@@ -469,6 +490,135 @@ class EndpointMatch extends _isc.EndpointRef {
   );
 }
 
+/// {@category Endpoint}
+class EndpointRide extends _isc.EndpointRef {
+  EndpointRide(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'ride';
+
+  /// Post a new ride request.
+  _ida.Future<_i5hljgy8.Ride> postRide({
+    required double pickupLat,
+    required double pickupLng,
+    required String pickupAddress,
+    required double dropLat,
+    required double dropLng,
+    required String dropAddress,
+    required String rideType,
+    required DateTime departureTime,
+    required int flexMinutes,
+    required bool isRecurring,
+    String? recurringDays,
+    required int userId,
+  }) => caller.callServerEndpoint<_i5hljgy8.Ride>(
+    'ride',
+    'postRide',
+    {
+      'pickupLat': pickupLat,
+      'pickupLng': pickupLng,
+      'pickupAddress': pickupAddress,
+      'dropLat': dropLat,
+      'dropLng': dropLng,
+      'dropAddress': dropAddress,
+      'rideType': rideType,
+      'departureTime': departureTime,
+      'flexMinutes': flexMinutes,
+      'isRecurring': isRecurring,
+      'recurringDays': recurringDays,
+      'userId': userId,
+    },
+  );
+
+  /// Find top 3 matching rides for a given ride ID.
+  _ida.Future<List<_i5hljgy8.Ride>> findMatches(int rideId) =>
+      caller.callServerEndpoint<List<_i5hljgy8.Ride>>(
+        'ride',
+        'findMatches',
+        {'rideId': rideId},
+      );
+
+  /// Get match scores for a list of candidate ride IDs relative to a base ride.
+  _ida.Future<List<double>> getMatchScores(
+    int rideId,
+    List<int> candidateIds,
+  ) => caller.callServerEndpoint<List<double>>(
+    'ride',
+    'getMatchScores',
+    {
+      'rideId': rideId,
+      'candidateIds': candidateIds,
+    },
+  );
+
+  /// Get all rides posted by a specific user.
+  _ida.Future<List<_i5hljgy8.Ride>> myRides(int userId) =>
+      caller.callServerEndpoint<List<_i5hljgy8.Ride>>(
+        'ride',
+        'myRides',
+        {'userId': userId},
+      );
+}
+
+/// {@category Endpoint}
+class EndpointUser extends _isc.EndpointRef {
+  EndpointUser(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'user';
+
+  /// Create or update user profile.
+  _ida.Future<_iri47bt8.RideUser> saveProfile({
+    required String name,
+    required String phone,
+    required String email,
+    String? upiId,
+  }) => caller.callServerEndpoint<_iri47bt8.RideUser>(
+    'user',
+    'saveProfile',
+    {
+      'name': name,
+      'phone': phone,
+      'email': email,
+      'upiId': upiId,
+    },
+  );
+
+  /// Get profile by email.
+  _ida.Future<_iri47bt8.RideUser?> getProfile(String email) =>
+      caller.callServerEndpoint<_iri47bt8.RideUser?>(
+        'user',
+        'getProfile',
+        {'email': email},
+      );
+
+  /// Update UPI ID for a user.
+  _ida.Future<bool> updateUpiId(
+    int userId,
+    String upiId,
+  ) => caller.callServerEndpoint<bool>(
+    'user',
+    'updateUpiId',
+    {
+      'userId': userId,
+      'upiId': upiId,
+    },
+  );
+
+  /// Update reliability score after a completed ride.
+  _ida.Future<bool> updateReliabilityScore(
+    int userId,
+    double score,
+  ) => caller.callServerEndpoint<bool>(
+    'user',
+    'updateReliabilityScore',
+    {
+      'userId': userId,
+      'score': score,
+    },
+  );
+}
+
 class Modules {
   Modules(Client client) : _client = client;
 
@@ -517,6 +667,10 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointMatch match = EndpointMatch(this);
 
+  late final EndpointRide ride = EndpointRide(this);
+
+  late final EndpointUser user = EndpointUser(this);
+
   late final Modules modules = Modules(this);
 
   @override
@@ -526,6 +680,8 @@ class Client extends _isc.ServerpodClientShared {
     'greeting': greeting,
     'fare': fare,
     'match': match,
+    'ride': ride,
+    'user': user,
   };
 
   @override

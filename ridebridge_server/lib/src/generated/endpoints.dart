@@ -20,6 +20,8 @@ import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
 import '../greetings/greeting_endpoint.dart' as _il624ik7;
 import '../rides/fare_endpoint.dart' as _ixa73ok1;
 import '../rides/match_endpoint.dart' as _i5matult;
+import '../rides/ride_endpoint.dart' as _i0vzvy2z;
+import '../rides/user_endpoint.dart' as _ieffyyt6;
 
 class Endpoints extends _is.EndpointDispatch {
   @override
@@ -62,6 +64,18 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'match',
+          null,
+        ),
+      'ride': _i0vzvy2z.RideEndpoint()
+        ..initialize(
+          server,
+          'ride',
+          null,
+        ),
+      'user': _ieffyyt6.UserEndpoint()
+        ..initialize(
+          server,
+          'user',
           null,
         ),
     };
@@ -388,21 +402,21 @@ class Endpoints extends _is.EndpointDispatch {
       name: 'fare',
       endpoint: endpoints['fare']!,
       methodConnectors: {
-        'acceptMatch': _is.MethodConnector(
-          name: 'acceptMatch',
+        'calculateFare': _is.MethodConnector(
+          name: 'calculateFare',
           params: {
-            'rideAId': _is.ParameterDescription(
-              name: 'rideAId',
-              type: _is.getType<int>(),
+            'distanceKm': _is.ParameterDescription(
+              name: 'distanceKm',
+              type: _is.getType<double>(),
               nullable: false,
             ),
-            'rideBId': _is.ParameterDescription(
-              name: 'rideBId',
-              type: _is.getType<int>(),
+            'fuelPricePerLitre': _is.ParameterDescription(
+              name: 'fuelPricePerLitre',
+              type: _is.getType<double>(),
               nullable: false,
             ),
-            'fareTotal': _is.ParameterDescription(
-              name: 'fareTotal',
+            'mileageKmpl': _is.ParameterDescription(
+              name: 'mileageKmpl',
               type: _is.getType<double>(),
               nullable: false,
             ),
@@ -422,32 +436,13 @@ class Endpoints extends _is.EndpointDispatch {
                 _is.Session session,
                 Map<String, dynamic> params,
               ) async =>
-                  (endpoints['fare'] as _ixa73ok1.FareEndpoint).acceptMatch(
+                  (endpoints['fare'] as _ixa73ok1.FareEndpoint).calculateFare(
                     session,
-                    rideAId: params['rideAId'],
-                    rideBId: params['rideBId'],
-                    fareTotal: params['fareTotal'],
+                    distanceKm: params['distanceKm'],
+                    fuelPricePerLitre: params['fuelPricePerLitre'],
+                    mileageKmpl: params['mileageKmpl'],
                     tollAmount: params['tollAmount'],
                     detourKm: params['detourKm'],
-                  ),
-        ),
-        'rejectMatch': _is.MethodConnector(
-          name: 'rejectMatch',
-          params: {
-            'rideId': _is.ParameterDescription(
-              name: 'rideId',
-              type: _is.getType<int>(),
-              nullable: false,
-            ),
-          },
-          call:
-              (
-                _is.Session session,
-                Map<String, dynamic> params,
-              ) async =>
-                  (endpoints['fare'] as _ixa73ok1.FareEndpoint).rejectMatch(
-                    session,
-                    params['rideId'],
                   ),
         ),
         'generateUpiLink': _is.MethodConnector(
@@ -479,6 +474,61 @@ class Endpoints extends _is.EndpointDispatch {
                     upiId: params['upiId'],
                     payeeName: params['payeeName'],
                     amount: params['amount'],
+                  ),
+        ),
+        'saveFareToMatch': _is.MethodConnector(
+          name: 'saveFareToMatch',
+          params: {
+            'rideAId': _is.ParameterDescription(
+              name: 'rideAId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'rideBId': _is.ParameterDescription(
+              name: 'rideBId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'overlapPercent': _is.ParameterDescription(
+              name: 'overlapPercent',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'matchScore': _is.ParameterDescription(
+              name: 'matchScore',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'fareTotal': _is.ParameterDescription(
+              name: 'fareTotal',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'tollAmount': _is.ParameterDescription(
+              name: 'tollAmount',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'detourKm': _is.ParameterDescription(
+              name: 'detourKm',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['fare'] as _ixa73ok1.FareEndpoint).saveFareToMatch(
+                    session,
+                    rideAId: params['rideAId'],
+                    rideBId: params['rideBId'],
+                    overlapPercent: params['overlapPercent'],
+                    matchScore: params['matchScore'],
+                    fareTotal: params['fareTotal'],
+                    tollAmount: params['tollAmount'],
+                    detourKm: params['detourKm'],
                   ),
         ),
       },
@@ -579,6 +629,270 @@ class Endpoints extends _is.EndpointDispatch {
                   (endpoints['match'] as _i5matult.MatchEndpoint).completeRide(
                     session,
                     params['rideId'],
+                  ),
+        ),
+      },
+    );
+    connectors['ride'] = _is.EndpointConnector(
+      name: 'ride',
+      endpoint: endpoints['ride']!,
+      methodConnectors: {
+        'postRide': _is.MethodConnector(
+          name: 'postRide',
+          params: {
+            'pickupLat': _is.ParameterDescription(
+              name: 'pickupLat',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'pickupLng': _is.ParameterDescription(
+              name: 'pickupLng',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'pickupAddress': _is.ParameterDescription(
+              name: 'pickupAddress',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'dropLat': _is.ParameterDescription(
+              name: 'dropLat',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'dropLng': _is.ParameterDescription(
+              name: 'dropLng',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'dropAddress': _is.ParameterDescription(
+              name: 'dropAddress',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'rideType': _is.ParameterDescription(
+              name: 'rideType',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'departureTime': _is.ParameterDescription(
+              name: 'departureTime',
+              type: _is.getType<DateTime>(),
+              nullable: false,
+            ),
+            'flexMinutes': _is.ParameterDescription(
+              name: 'flexMinutes',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'isRecurring': _is.ParameterDescription(
+              name: 'isRecurring',
+              type: _is.getType<bool>(),
+              nullable: false,
+            ),
+            'recurringDays': _is.ParameterDescription(
+              name: 'recurringDays',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['ride'] as _i0vzvy2z.RideEndpoint).postRide(
+                session,
+                pickupLat: params['pickupLat'],
+                pickupLng: params['pickupLng'],
+                pickupAddress: params['pickupAddress'],
+                dropLat: params['dropLat'],
+                dropLng: params['dropLng'],
+                dropAddress: params['dropAddress'],
+                rideType: params['rideType'],
+                departureTime: params['departureTime'],
+                flexMinutes: params['flexMinutes'],
+                isRecurring: params['isRecurring'],
+                recurringDays: params['recurringDays'],
+                userId: params['userId'],
+              ),
+        ),
+        'findMatches': _is.MethodConnector(
+          name: 'findMatches',
+          params: {
+            'rideId': _is.ParameterDescription(
+              name: 'rideId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['ride'] as _i0vzvy2z.RideEndpoint).findMatches(
+                    session,
+                    params['rideId'],
+                  ),
+        ),
+        'getMatchScores': _is.MethodConnector(
+          name: 'getMatchScores',
+          params: {
+            'rideId': _is.ParameterDescription(
+              name: 'rideId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'candidateIds': _is.ParameterDescription(
+              name: 'candidateIds',
+              type: _is.getType<List<int>>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['ride'] as _i0vzvy2z.RideEndpoint).getMatchScores(
+                    session,
+                    params['rideId'],
+                    params['candidateIds'],
+                  ),
+        ),
+        'myRides': _is.MethodConnector(
+          name: 'myRides',
+          params: {
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['ride'] as _i0vzvy2z.RideEndpoint).myRides(
+                session,
+                params['userId'],
+              ),
+        ),
+      },
+    );
+    connectors['user'] = _is.EndpointConnector(
+      name: 'user',
+      endpoint: endpoints['user']!,
+      methodConnectors: {
+        'saveProfile': _is.MethodConnector(
+          name: 'saveProfile',
+          params: {
+            'name': _is.ParameterDescription(
+              name: 'name',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'phone': _is.ParameterDescription(
+              name: 'phone',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'email': _is.ParameterDescription(
+              name: 'email',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'upiId': _is.ParameterDescription(
+              name: 'upiId',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['user'] as _ieffyyt6.UserEndpoint).saveProfile(
+                    session,
+                    name: params['name'],
+                    phone: params['phone'],
+                    email: params['email'],
+                    upiId: params['upiId'],
+                  ),
+        ),
+        'getProfile': _is.MethodConnector(
+          name: 'getProfile',
+          params: {
+            'email': _is.ParameterDescription(
+              name: 'email',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['user'] as _ieffyyt6.UserEndpoint).getProfile(
+                    session,
+                    params['email'],
+                  ),
+        ),
+        'updateUpiId': _is.MethodConnector(
+          name: 'updateUpiId',
+          params: {
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'upiId': _is.ParameterDescription(
+              name: 'upiId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['user'] as _ieffyyt6.UserEndpoint).updateUpiId(
+                    session,
+                    params['userId'],
+                    params['upiId'],
+                  ),
+        ),
+        'updateReliabilityScore': _is.MethodConnector(
+          name: 'updateReliabilityScore',
+          params: {
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'score': _is.ParameterDescription(
+              name: 'score',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['user'] as _ieffyyt6.UserEndpoint)
+                  .updateReliabilityScore(
+                    session,
+                    params['userId'],
+                    params['score'],
                   ),
         ),
       },

@@ -1,0 +1,7 @@
+class: FareResult
+fields:
+  fuelCost:       double
+  tollAmount:     double
+  detourCost:     double
+  totalCost:      double
+  perPersonShare: double
