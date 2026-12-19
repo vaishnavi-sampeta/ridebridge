@@ -19,3 +19,8 @@ fare:
   - acceptMatch:
   - rejectMatch:
   - generateUpiLink:
+match:
+  - acceptMatch:
+  - rejectMatch:
+  - getActiveMatch:
+  - completeRide:

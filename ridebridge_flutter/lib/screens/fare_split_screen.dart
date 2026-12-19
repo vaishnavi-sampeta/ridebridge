@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../widgets/upi_pay_button.dart';
 
 class FareSplitScreen extends StatefulWidget {
   final String partnerName;

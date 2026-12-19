@@ -421,6 +421,54 @@ class EndpointFare extends _isc.EndpointRef {
   );
 }
 
+/// Handles match accept/reject and notifications.
+/// {@category Endpoint}
+class EndpointMatch extends _isc.EndpointRef {
+  EndpointMatch(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'match';
+
+  /// Accept a ride match between two riders.
+  _ida.Future<_ibpwrue2.RideMatch> acceptMatch({
+    required int rideAId,
+    required int rideBId,
+    required double overlapPercent,
+    required double matchScore,
+  }) => caller.callServerEndpoint<_ibpwrue2.RideMatch>(
+    'match',
+    'acceptMatch',
+    {
+      'rideAId': rideAId,
+      'rideBId': rideBId,
+      'overlapPercent': overlapPercent,
+      'matchScore': matchScore,
+    },
+  );
+
+  /// Reject a match — keep ride in 'searching'.
+  _ida.Future<bool> rejectMatch(int rideId) => caller.callServerEndpoint<bool>(
+    'match',
+    'rejectMatch',
+    {'rideId': rideId},
+  );
+
+  /// Get active match for a ride.
+  _ida.Future<_ibpwrue2.RideMatch?> getActiveMatch(int rideId) =>
+      caller.callServerEndpoint<_ibpwrue2.RideMatch?>(
+        'match',
+        'getActiveMatch',
+        {'rideId': rideId},
+      );
+
+  /// Complete a ride after journey ends.
+  _ida.Future<bool> completeRide(int rideId) => caller.callServerEndpoint<bool>(
+    'match',
+    'completeRide',
+    {'rideId': rideId},
+  );
+}
+
 class Modules {
   Modules(Client client) : _client = client;
 
@@ -467,6 +515,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointFare fare = EndpointFare(this);
 
+  late final EndpointMatch match = EndpointMatch(this);
+
   late final Modules modules = Modules(this);
 
   @override
@@ -475,6 +525,7 @@ class Client extends _isc.ServerpodClientShared {
     'jwtRefresh': jwtRefresh,
     'greeting': greeting,
     'fare': fare,
+    'match': match,
   };
 
   @override

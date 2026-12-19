@@ -19,6 +19,7 @@ import '../auth/email_idp_endpoint.dart' as _iuc1hd5t;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
 import '../greetings/greeting_endpoint.dart' as _il624ik7;
 import '../rides/fare_endpoint.dart' as _ixa73ok1;
+import '../rides/match_endpoint.dart' as _i5matult;
 
 class Endpoints extends _is.EndpointDispatch {
   @override
@@ -55,6 +56,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'fare',
+          null,
+        ),
+      'match': _i5matult.MatchEndpoint()
+        ..initialize(
+          server,
+          'match',
           null,
         ),
     };
@@ -472,6 +479,106 @@ class Endpoints extends _is.EndpointDispatch {
                     upiId: params['upiId'],
                     payeeName: params['payeeName'],
                     amount: params['amount'],
+                  ),
+        ),
+      },
+    );
+    connectors['match'] = _is.EndpointConnector(
+      name: 'match',
+      endpoint: endpoints['match']!,
+      methodConnectors: {
+        'acceptMatch': _is.MethodConnector(
+          name: 'acceptMatch',
+          params: {
+            'rideAId': _is.ParameterDescription(
+              name: 'rideAId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'rideBId': _is.ParameterDescription(
+              name: 'rideBId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'overlapPercent': _is.ParameterDescription(
+              name: 'overlapPercent',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'matchScore': _is.ParameterDescription(
+              name: 'matchScore',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['match'] as _i5matult.MatchEndpoint).acceptMatch(
+                    session,
+                    rideAId: params['rideAId'],
+                    rideBId: params['rideBId'],
+                    overlapPercent: params['overlapPercent'],
+                    matchScore: params['matchScore'],
+                  ),
+        ),
+        'rejectMatch': _is.MethodConnector(
+          name: 'rejectMatch',
+          params: {
+            'rideId': _is.ParameterDescription(
+              name: 'rideId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['match'] as _i5matult.MatchEndpoint).rejectMatch(
+                    session,
+                    params['rideId'],
+                  ),
+        ),
+        'getActiveMatch': _is.MethodConnector(
+          name: 'getActiveMatch',
+          params: {
+            'rideId': _is.ParameterDescription(
+              name: 'rideId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['match'] as _i5matult.MatchEndpoint)
+                  .getActiveMatch(
+                    session,
+                    params['rideId'],
+                  ),
+        ),
+        'completeRide': _is.MethodConnector(
+          name: 'completeRide',
+          params: {
+            'rideId': _is.ParameterDescription(
+              name: 'rideId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['match'] as _i5matult.MatchEndpoint).completeRide(
+                    session,
+                    params['rideId'],
                   ),
         ),
       },
