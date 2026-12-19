@@ -721,9 +721,13 @@ class _FareEndpoint {
     required double totalDistKmA,
     required double totalDistKmB,
     required double sharedKm,
+    required double detourKmForB,
+    required double waitingMinutesB,
+    required double waitingMinutesA,
     required double fuelPricePerLitre,
     required double mileageKmpl,
     required double tollAmount,
+    required DateTime departureTime,
   }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -740,9 +744,13 @@ class _FareEndpoint {
             'totalDistKmA': totalDistKmA,
             'totalDistKmB': totalDistKmB,
             'sharedKm': sharedKm,
+            'detourKmForB': detourKmForB,
+            'waitingMinutesB': waitingMinutesB,
+            'waitingMinutesA': waitingMinutesA,
             'fuelPricePerLitre': fuelPricePerLitre,
             'mileageKmpl': mileageKmpl,
             'tollAmount': tollAmount,
+            'departureTime': departureTime,
           }),
           serializationManager: _serializationManager,
         );

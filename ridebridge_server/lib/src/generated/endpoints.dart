@@ -420,6 +420,21 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<double>(),
               nullable: false,
             ),
+            'detourKmForB': _is.ParameterDescription(
+              name: 'detourKmForB',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'waitingMinutesB': _is.ParameterDescription(
+              name: 'waitingMinutesB',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'waitingMinutesA': _is.ParameterDescription(
+              name: 'waitingMinutesA',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
             'fuelPricePerLitre': _is.ParameterDescription(
               name: 'fuelPricePerLitre',
               type: _is.getType<double>(),
@@ -435,6 +450,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<double>(),
               nullable: false,
             ),
+            'departureTime': _is.ParameterDescription(
+              name: 'departureTime',
+              type: _is.getType<DateTime>(),
+              nullable: false,
+            ),
           },
           call:
               (
@@ -446,9 +466,13 @@ class Endpoints extends _is.EndpointDispatch {
                     totalDistKmA: params['totalDistKmA'],
                     totalDistKmB: params['totalDistKmB'],
                     sharedKm: params['sharedKm'],
+                    detourKmForB: params['detourKmForB'],
+                    waitingMinutesB: params['waitingMinutesB'],
+                    waitingMinutesA: params['waitingMinutesA'],
                     fuelPricePerLitre: params['fuelPricePerLitre'],
                     mileageKmpl: params['mileageKmpl'],
                     tollAmount: params['tollAmount'],
+                    departureTime: params['departureTime'],
                   ),
         ),
         'generateUpiLink': _is.MethodConnector(

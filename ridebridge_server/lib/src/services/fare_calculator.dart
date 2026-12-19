@@ -1,102 +1,116 @@
 import 'dart:math';
 
-/// Proportional fare calculator for partial route overlap.
+/// Full fare calculator for RideBridge.
 ///
-/// Example:
-///   Person A: Kukatpally → Miyapur (8 km)
-///   Person B: Kukatpally → Nizampet (4 km)
-///   Shared:   Kukatpally → Nizampet (4 km)
-///
-///   Shared cost = (4/15) × 103 = ₹27.5 → each pays ₹13.75
-///   Solo A cost = (4/15) × 103 = ₹27.5 → Person A pays alone
-///   Person A total = ₹13.75 + ₹27.5 = ₹41.25
-///   Person B total = ₹13.75
+/// Rules:
+/// - Shared fuel → split proportionally by distance
+/// - Solo segment → that person pays alone
+/// - Detour to pick up B → Person B pays (B caused it)
+/// - B waiting time (B was late) → Person B pays
+/// - A waiting time (A arrived early) → Person A pays
+/// - Toll on shared segment → split equally
+/// - Toll on solo → that person pays
+/// - Traffic surge → split proportionally
 class ProportionalFareCalculator {
-  /// Calculate fare with proportional split based on route overlap.
-  ///
-  /// [totalDistKmA] - full route distance of Person A
-  /// [totalDistKmB] - full route distance of Person B
-  /// [sharedKm]     - distance both ride together (from matching engine overlap)
-  /// [fuelPrice]    - fuel price per litre in INR
-  /// [mileage]      - vehicle mileage in km/litre
-  /// [tollAmount]   - toll charges (split equally if shared segment has toll)
+  static const double _waitingCostPerMin = 2.0; // ₹2 per minute
+
+  /// Surge multiplier based on departure time.
+  /// Peak hours: 8–10 AM and 5–8 PM → 1.3×
+  static double getSurgeMultiplier(DateTime departureTime) {
+    final hour = departureTime.hour;
+    final minute = departureTime.minute;
+    final timeInMinutes = hour * 60 + minute;
+
+    // Morning peak: 8:00 AM – 10:00 AM
+    if (timeInMinutes >= 480 && timeInMinutes <= 600) return 1.3;
+    // Evening peak: 5:00 PM – 8:00 PM
+    if (timeInMinutes >= 1020 && timeInMinutes <= 1200) return 1.3;
+    // Late night: 11 PM – 5 AM → slight premium
+    if (timeInMinutes >= 1380 || timeInMinutes <= 300) return 1.1;
+    return 1.0;
+  }
+
+  static String getSurgeLabel(double multiplier) {
+    if (multiplier >= 1.3) return 'Peak hour (1.3×)';
+    if (multiplier >= 1.1) return 'Late night (1.1×)';
+    return 'Normal';
+  }
+
   static FareSplitResult calculate({
-    required double totalDistKmA,
-    required double totalDistKmB,
-    required double sharedKm,
-    required double fuelPrice,
-    required double mileage,
-    required double tollAmount,
+    required double totalDistKmA,       // Person A total route
+    required double totalDistKmB,       // Person B total route
+    required double sharedKm,           // Distance both travel together
+    required double detourKmForB,       // Extra km A drives to pick up B (B pays)
+    required double waitingMinutesB,    // Minutes B was late (B pays)
+    required double waitingMinutesA,    // Minutes A waited early (A pays)
+    required double fuelPrice,          // ₹ per litre
+    required double mileage,            // km per litre
+    required double tollAmount,         // Total toll
+    required DateTime departureTime,    // For surge calculation
   }) {
-    // Clamp shared km to minimum of both routes
-    final actualSharedKm = min(sharedKm, min(totalDistKmA, totalDistKmB));
+    final surge = getSurgeMultiplier(departureTime);
+    final costPerKm = (fuelPrice / mileage) * surge;
 
-    // Solo distances after shared segment ends
-    final soloKmA = max(0.0, totalDistKmA - actualSharedKm);
-    final soloKmB = max(0.0, totalDistKmB - actualSharedKm);
+    // Clamp shared km
+    final actualShared = min(sharedKm, min(totalDistKmA, totalDistKmB));
+    final soloKmA = max(0.0, totalDistKmA - actualShared);
+    final soloKmB = max(0.0, totalDistKmB - actualShared);
 
-    // Cost per km
-    final costPerKm = fuelPrice / mileage;
+    // ── Fuel costs ──────────────────────────────────────
+    final sharedFuel = actualShared * costPerKm;
+    final soloFuelA = soloKmA * costPerKm;
+    final soloFuelB = soloKmB * costPerKm;
+    final detourCost = detourKmForB * costPerKm; // B pays this
 
-    // Shared segment cost (split 50/50)
-    final sharedSegmentCost = actualSharedKm * costPerKm;
-    final eachPaysForShared = sharedSegmentCost / 2;
+    // ── Waiting costs ────────────────────────────────────
+    final waitingCostB = waitingMinutesB * _waitingCostPerMin; // B pays
+    final waitingCostA = waitingMinutesA * _waitingCostPerMin; // A pays
 
-    // Solo segment costs (each pays their own)
-    final soloACost = soloKmA * costPerKm;
-    final soloBCost = soloKmB * costPerKm;
-
-    // Toll: split equally only for shared segment
-    // If Person A continues solo, they pay remaining toll themselves
-    final sharedTollRatio = totalDistKmA > 0
-        ? actualSharedKm / totalDistKmA
-        : 0.5;
+    // ── Toll split ───────────────────────────────────────
+    final sharedTollRatio =
+        totalDistKmA > 0 ? actualShared / totalDistKmA : 0.5;
     final sharedToll = tollAmount * sharedTollRatio;
     final soloTollA = tollAmount * (1 - sharedTollRatio);
-    final eachPaysToll = sharedToll / 2;
+    // Person B has no solo toll in this model (dropped off mid-route)
 
-    // Final shares
-    final shareA = eachPaysForShared + soloACost + eachPaysToll + soloTollA;
-    final shareB = eachPaysForShared + soloBCost + eachPaysToll;
+    // ── Final shares ─────────────────────────────────────
+    // Person A pays:
+    //   - half of shared fuel
+    //   - their own solo fuel
+    //   - half of shared toll
+    //   - their own solo toll
+    //   - their own waiting cost (arrived early)
+    final shareA = (sharedFuel / 2) + soloFuelA + (sharedToll / 2) +
+        soloTollA + waitingCostA;
 
-    final totalCost = shareA + shareB;
+    // Person B pays:
+    //   - half of shared fuel
+    //   - their own solo fuel (if any)
+    //   - half of shared toll
+    //   - detour cost (they caused it)
+    //   - their own waiting cost (they were late)
+    final shareB = (sharedFuel / 2) + soloFuelB + (sharedToll / 2) +
+        detourCost + waitingCostB;
 
     return FareSplitResult(
       shareA: shareA,
       shareB: shareB,
-      totalCost: totalCost,
-      sharedKm: actualSharedKm,
+      totalCost: shareA + shareB,
+      sharedKm: actualShared,
       soloKmA: soloKmA,
       soloKmB: soloKmB,
-      sharedSegmentCost: sharedSegmentCost,
-      soloACost: soloACost,
-      soloBCost: soloBCost,
-      fuelCostTotal: (totalDistKmA + soloKmB) * costPerKm,
-      tollAmount: tollAmount,
-    );
-  }
-
-  /// Equal split fallback (when routes are identical length).
-  static FareSplitResult equalSplit({
-    required double distanceKm,
-    required double fuelPrice,
-    required double mileage,
-    required double tollAmount,
-  }) {
-    final fuelCost = (distanceKm / mileage) * fuelPrice;
-    final total = fuelCost + tollAmount;
-    return FareSplitResult(
-      shareA: total / 2,
-      shareB: total / 2,
-      totalCost: total,
-      sharedKm: distanceKm,
-      soloKmA: 0,
-      soloKmB: 0,
-      sharedSegmentCost: fuelCost,
-      soloACost: 0,
-      soloBCost: 0,
-      fuelCostTotal: fuelCost,
-      tollAmount: tollAmount,
+      sharedFuel: sharedFuel,
+      soloFuelA: soloFuelA,
+      soloFuelB: soloFuelB,
+      detourCost: detourCost,
+      waitingCostA: waitingCostA,
+      waitingCostB: waitingCostB,
+      sharedToll: sharedToll,
+      soloTollA: soloTollA,
+      surgeMultiplier: surge,
+      surgeLabel: getSurgeLabel(surge),
+      isProportional: soloKmA > 0 || soloKmB > 0 ||
+          detourKmForB > 0 || waitingMinutesB > 0,
     );
   }
 }
@@ -108,11 +122,17 @@ class FareSplitResult {
   final double sharedKm;
   final double soloKmA;
   final double soloKmB;
-  final double sharedSegmentCost;
-  final double soloACost;
-  final double soloBCost;
-  final double fuelCostTotal;
-  final double tollAmount;
+  final double sharedFuel;
+  final double soloFuelA;
+  final double soloFuelB;
+  final double detourCost;
+  final double waitingCostA;
+  final double waitingCostB;
+  final double sharedToll;
+  final double soloTollA;
+  final double surgeMultiplier;
+  final String surgeLabel;
+  final bool isProportional;
 
   const FareSplitResult({
     required this.shareA,
@@ -121,10 +141,16 @@ class FareSplitResult {
     required this.sharedKm,
     required this.soloKmA,
     required this.soloKmB,
-    required this.sharedSegmentCost,
-    required this.soloACost,
-    required this.soloBCost,
-    required this.fuelCostTotal,
-    required this.tollAmount,
+    required this.sharedFuel,
+    required this.soloFuelA,
+    required this.soloFuelB,
+    required this.detourCost,
+    required this.waitingCostA,
+    required this.waitingCostB,
+    required this.sharedToll,
+    required this.soloTollA,
+    required this.surgeMultiplier,
+    required this.surgeLabel,
+    required this.isProportional,
   });
 }

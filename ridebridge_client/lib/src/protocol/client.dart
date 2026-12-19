@@ -384,17 +384,23 @@ class EndpointFare extends _isc.EndpointRef {
   @override
   String get name => 'fare';
 
-  /// Calculate proportional fare split based on partial route overlap.
+  /// Calculate full proportional fare split.
   ///
-  /// Example: A goes 8km, B goes 4km, shared 4km
-  /// → A pays more (solo segment), B pays less (only shared)
+  /// Detour → Person B pays (they caused it)
+  /// Waiting (B late) → Person B pays
+  /// Waiting (A early) → Person A pays
+  /// Surge → based on departure time
   _ida.Future<_ig89l8iu.FareResult> calculateFare({
     required double totalDistKmA,
     required double totalDistKmB,
     required double sharedKm,
+    required double detourKmForB,
+    required double waitingMinutesB,
+    required double waitingMinutesA,
     required double fuelPricePerLitre,
     required double mileageKmpl,
     required double tollAmount,
+    required DateTime departureTime,
   }) => caller.callServerEndpoint<_ig89l8iu.FareResult>(
     'fare',
     'calculateFare',
@@ -402,13 +408,17 @@ class EndpointFare extends _isc.EndpointRef {
       'totalDistKmA': totalDistKmA,
       'totalDistKmB': totalDistKmB,
       'sharedKm': sharedKm,
+      'detourKmForB': detourKmForB,
+      'waitingMinutesB': waitingMinutesB,
+      'waitingMinutesA': waitingMinutesA,
       'fuelPricePerLitre': fuelPricePerLitre,
       'mileageKmpl': mileageKmpl,
       'tollAmount': tollAmount,
+      'departureTime': departureTime,
     },
   );
 
-  /// Generate a UPI deep link string.
+  /// Generate UPI deep link.
   _ida.Future<String> generateUpiLink({
     required String upiId,
     required String payeeName,
@@ -423,7 +433,7 @@ class EndpointFare extends _isc.EndpointRef {
     },
   );
 
-  /// Store fare details when a match is accepted.
+  /// Store fare to match record.
   _ida.Future<_ibpwrue2.RideMatch> saveFareToMatch({
     required int rideAId,
     required int rideBId,

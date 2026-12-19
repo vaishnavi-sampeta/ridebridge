@@ -3,32 +3,42 @@ import '../generated/protocol.dart';
 import '../services/fare_calculator.dart';
 
 class FareEndpoint extends Endpoint {
-  /// Calculate proportional fare split based on partial route overlap.
+  /// Calculate full proportional fare split.
   ///
-  /// Example: A goes 8km, B goes 4km, shared 4km
-  /// → A pays more (solo segment), B pays less (only shared)
+  /// Detour → Person B pays (they caused it)
+  /// Waiting (B late) → Person B pays
+  /// Waiting (A early) → Person A pays
+  /// Surge → based on departure time
   Future<FareResult> calculateFare(
     Session session, {
     required double totalDistKmA,
     required double totalDistKmB,
     required double sharedKm,
+    required double detourKmForB,
+    required double waitingMinutesB,
+    required double waitingMinutesA,
     required double fuelPricePerLitre,
     required double mileageKmpl,
     required double tollAmount,
+    required DateTime departureTime,
   }) async {
     final result = ProportionalFareCalculator.calculate(
       totalDistKmA: totalDistKmA,
       totalDistKmB: totalDistKmB,
       sharedKm: sharedKm,
+      detourKmForB: detourKmForB,
+      waitingMinutesA: waitingMinutesA,
+      waitingMinutesB: waitingMinutesB,
       fuelPrice: fuelPricePerLitre,
       mileage: mileageKmpl,
       tollAmount: tollAmount,
+      departureTime: departureTime,
     );
 
     return FareResult(
-      fuelCost: result.fuelCostTotal,
-      tollAmount: result.tollAmount,
-      detourCost: 0,
+      fuelCost: result.sharedFuel + result.soloFuelA + result.soloFuelB,
+      tollAmount: tollAmount,
+      detourCost: result.detourCost,
       totalCost: result.totalCost,
       perPersonShare: result.totalCost / 2,
       shareA: result.shareA,
@@ -36,29 +46,26 @@ class FareEndpoint extends Endpoint {
       sharedKm: result.sharedKm,
       soloKmA: result.soloKmA,
       soloKmB: result.soloKmB,
-      splitType: result.soloKmA == 0 && result.soloKmB == 0
-          ? 'equal'
-          : 'proportional',
+      splitType: result.isProportional ? 'proportional' : 'equal',
     );
   }
 
-  /// Generate a UPI deep link string.
+  /// Generate UPI deep link.
   Future<String> generateUpiLink(
     Session session, {
     required String upiId,
     required String payeeName,
     required double amount,
   }) async {
-    final amountStr = amount.toStringAsFixed(2);
     return 'upi://pay'
         '?pa=$upiId'
         '&pn=${Uri.encodeComponent(payeeName)}'
-        '&am=$amountStr'
+        '&am=${amount.toStringAsFixed(2)}'
         '&cu=INR'
         '&tn=${Uri.encodeComponent('RideBridge Fare')}';
   }
 
-  /// Store fare details when a match is accepted.
+  /// Store fare to match record.
   Future<RideMatch> saveFareToMatch(
     Session session, {
     required int rideAId,
