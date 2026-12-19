@@ -17,7 +17,13 @@ import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
     as _iaic;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import 'greetings/greeting.dart' as _izw8z7ou;
+import 'rides/ride.dart' as _ianvh4p4;
+import 'rides/ride_match.dart' as _i2r9um8f;
+import 'rides/ride_user.dart' as _i8pskd3x;
 export 'greetings/greeting.dart';
+export 'rides/ride.dart';
+export 'rides/ride_match.dart';
+export 'rides/ride_user.dart';
 export 'client.dart';
 
 class Protocol extends _isc.SerializationManager
@@ -34,13 +40,24 @@ class Protocol extends _isc.SerializationManager
         this,
         types: const [
           _isc.getType<_izw8z7ou.Greeting>,
+          _isc.getType<_ianvh4p4.Ride>,
+          _isc.getType<_i2r9um8f.RideMatch>,
+          _isc.getType<_i8pskd3x.RideUser>,
           _isc.getType<_izw8z7ou.Greeting?>,
+          _isc.getType<_ianvh4p4.Ride?>,
+          _isc.getType<_i2r9um8f.RideMatch?>,
+          _isc.getType<_i8pskd3x.RideUser?>,
         ],
         modules: const [
           _iaic.Protocol.new,
           _iacc.Protocol.new,
         ],
-        classNames: const ['Greeting'],
+        classNames: const [
+          'Greeting',
+          'Ride',
+          'RideMatch',
+          'RideUser',
+        ],
       );
 
   static String? getClassNameFromObjectJson(dynamic data) =>
@@ -70,8 +87,26 @@ class Protocol extends _isc.SerializationManager
     if (t == _izw8z7ou.Greeting) {
       return _izw8z7ou.Greeting.fromJson(data) as T;
     }
+    if (t == _ianvh4p4.Ride) {
+      return _ianvh4p4.Ride.fromJson(data) as T;
+    }
+    if (t == _i2r9um8f.RideMatch) {
+      return _i2r9um8f.RideMatch.fromJson(data) as T;
+    }
+    if (t == _i8pskd3x.RideUser) {
+      return _i8pskd3x.RideUser.fromJson(data) as T;
+    }
     if (t == _isc.getType<_izw8z7ou.Greeting?>()) {
       return (data != null ? _izw8z7ou.Greeting.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_ianvh4p4.Ride?>()) {
+      return (data != null ? _ianvh4p4.Ride.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_i2r9um8f.RideMatch?>()) {
+      return (data != null ? _i2r9um8f.RideMatch.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_i8pskd3x.RideUser?>()) {
+      return (data != null ? _i8pskd3x.RideUser.fromJson(data) : null) as T;
     }
     final modules = deserializationMetadata.modulesForDeserialization(
       t,
@@ -89,6 +124,9 @@ class Protocol extends _isc.SerializationManager
   static String? getClassNameForType(Type type) {
     return switch (type) {
       _izw8z7ou.Greeting => 'Greeting',
+      _ianvh4p4.Ride => 'Ride',
+      _i2r9um8f.RideMatch => 'RideMatch',
+      _i8pskd3x.RideUser => 'RideUser',
       _ => null,
     };
   }
@@ -105,6 +143,12 @@ class Protocol extends _isc.SerializationManager
     switch (data) {
       case _izw8z7ou.Greeting():
         return 'Greeting';
+      case _ianvh4p4.Ride():
+        return 'Ride';
+      case _i2r9um8f.RideMatch():
+        return 'RideMatch';
+      case _i8pskd3x.RideUser():
+        return 'RideUser';
     }
     className = _iaic.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -129,6 +173,15 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'Greeting') {
       return deserialize<_izw8z7ou.Greeting>(data['data']);
+    }
+    if (dataClassName == 'Ride') {
+      return deserialize<_ianvh4p4.Ride>(data['data']);
+    }
+    if (dataClassName == 'RideMatch') {
+      return deserialize<_i2r9um8f.RideMatch>(data['data']);
+    }
+    if (dataClassName == 'RideUser') {
+      return deserialize<_i8pskd3x.RideUser>(data['data']);
     }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       return _iaic.Protocol().deserializeByClassName({

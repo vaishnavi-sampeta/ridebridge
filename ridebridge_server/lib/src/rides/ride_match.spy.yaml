@@ -1,0 +1,14 @@
+class: RideMatch
+table: ride_matches
+fields:
+  rideAId:          int
+  rideBId:          int
+  overlapPercent:   double
+  matchScore:       double
+  status:           String      # 'pending' | 'accepted' | 'rejected'
+  fareTotal:        double?
+  fareShareA:       double?
+  fareShareB:       double?
+  tollAmount:       double?
+  detourKm:         double?
+  createdAt:        DateTime

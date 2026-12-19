@@ -1,0 +1,10 @@
+class: RideUser
+table: ride_users
+fields:
+  name:               String
+  phone:              String
+  email:              String
+  upiId:              String?
+  reliabilityScore:   double
+  totalRides:         int
+  createdAt:          DateTime

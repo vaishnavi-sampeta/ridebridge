@@ -1,0 +1,17 @@
+class: Ride
+table: rides
+fields:
+  userId:         int
+  pickupLat:      double
+  pickupLng:      double
+  pickupAddress:  String
+  dropLat:        double
+  dropLng:        double
+  dropAddress:    String
+  rideType:       String        # 'car' | 'bike'
+  departureTime:  DateTime
+  flexMinutes:    int
+  isRecurring:    bool
+  recurringDays:  String?       # comma-separated: "mon,tue,wed"
+  status:         String        # 'searching' | 'matched' | 'completed' | 'cancelled'
+  createdAt:      DateTime

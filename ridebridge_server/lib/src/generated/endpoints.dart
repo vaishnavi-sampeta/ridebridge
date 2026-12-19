@@ -18,6 +18,7 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
 import '../auth/email_idp_endpoint.dart' as _iuc1hd5t;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
 import '../greetings/greeting_endpoint.dart' as _il624ik7;
+import '../rides/fare_endpoint.dart' as _ixa73ok1;
 
 class Endpoints extends _is.EndpointDispatch {
   @override
@@ -48,6 +49,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'greeting',
+          null,
+        ),
+      'fare': _ixa73ok1.FareEndpoint()
+        ..initialize(
+          server,
+          'fare',
           null,
         ),
     };
@@ -366,6 +373,105 @@ class Endpoints extends _is.EndpointDispatch {
                   (endpoints['greeting'] as _il624ik7.GreetingEndpoint).hello(
                     session,
                     params['name'],
+                  ),
+        ),
+      },
+    );
+    connectors['fare'] = _is.EndpointConnector(
+      name: 'fare',
+      endpoint: endpoints['fare']!,
+      methodConnectors: {
+        'acceptMatch': _is.MethodConnector(
+          name: 'acceptMatch',
+          params: {
+            'rideAId': _is.ParameterDescription(
+              name: 'rideAId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'rideBId': _is.ParameterDescription(
+              name: 'rideBId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'fareTotal': _is.ParameterDescription(
+              name: 'fareTotal',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'tollAmount': _is.ParameterDescription(
+              name: 'tollAmount',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'detourKm': _is.ParameterDescription(
+              name: 'detourKm',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['fare'] as _ixa73ok1.FareEndpoint).acceptMatch(
+                    session,
+                    rideAId: params['rideAId'],
+                    rideBId: params['rideBId'],
+                    fareTotal: params['fareTotal'],
+                    tollAmount: params['tollAmount'],
+                    detourKm: params['detourKm'],
+                  ),
+        ),
+        'rejectMatch': _is.MethodConnector(
+          name: 'rejectMatch',
+          params: {
+            'rideId': _is.ParameterDescription(
+              name: 'rideId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['fare'] as _ixa73ok1.FareEndpoint).rejectMatch(
+                    session,
+                    params['rideId'],
+                  ),
+        ),
+        'generateUpiLink': _is.MethodConnector(
+          name: 'generateUpiLink',
+          params: {
+            'upiId': _is.ParameterDescription(
+              name: 'upiId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'payeeName': _is.ParameterDescription(
+              name: 'payeeName',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'amount': _is.ParameterDescription(
+              name: 'amount',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['fare'] as _ixa73ok1.FareEndpoint).generateUpiLink(
+                    session,
+                    upiId: params['upiId'],
+                    payeeName: params['payeeName'],
+                    amount: params['amount'],
                   ),
         ),
       },

@@ -14,6 +14,8 @@ import 'dart:async' as _ida;
 import 'package:http/http.dart' as _i85jenna;
 import 'package:ridebridge_client/src/protocol/greetings/greeting.dart'
     as _iei0b1ew;
+import 'package:ridebridge_client/src/protocol/rides/ride_match.dart'
+    as _ibpwrue2;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -370,6 +372,55 @@ class EndpointGreeting extends _isc.EndpointRef {
       );
 }
 
+/// {@category Endpoint}
+class EndpointFare extends _isc.EndpointRef {
+  EndpointFare(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'fare';
+
+  /// Accept a match and store fare details.
+  _ida.Future<_ibpwrue2.RideMatch> acceptMatch({
+    required int rideAId,
+    required int rideBId,
+    required double fareTotal,
+    required double tollAmount,
+    required double detourKm,
+  }) => caller.callServerEndpoint<_ibpwrue2.RideMatch>(
+    'fare',
+    'acceptMatch',
+    {
+      'rideAId': rideAId,
+      'rideBId': rideBId,
+      'fareTotal': fareTotal,
+      'tollAmount': tollAmount,
+      'detourKm': detourKm,
+    },
+  );
+
+  /// Reject a match.
+  _ida.Future<void> rejectMatch(int rideId) => caller.callServerEndpoint<void>(
+    'fare',
+    'rejectMatch',
+    {'rideId': rideId},
+  );
+
+  /// Generate UPI deep link for payment.
+  _ida.Future<String> generateUpiLink({
+    required String upiId,
+    required String payeeName,
+    required double amount,
+  }) => caller.callServerEndpoint<String>(
+    'fare',
+    'generateUpiLink',
+    {
+      'upiId': upiId,
+      'payeeName': payeeName,
+      'amount': amount,
+    },
+  );
+}
+
 class Modules {
   Modules(Client client) : _client = client;
 
@@ -414,6 +465,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointGreeting greeting = EndpointGreeting(this);
 
+  late final EndpointFare fare = EndpointFare(this);
+
   late final Modules modules = Modules(this);
 
   @override
@@ -421,6 +474,7 @@ class Client extends _isc.ServerpodClientShared {
     'emailIdp': emailIdp,
     'jwtRefresh': jwtRefresh,
     'greeting': greeting,
+    'fare': fare,
   };
 
   @override
