@@ -70,13 +70,21 @@ class _PassengerRegistrationScreenState
     setState(() => _loading = false);
   }
 
-  void _fillDemo() {
+  void _fillDemo({bool ravi = false}) {
     setState(() {
-      _nameCtrl.text = 'Priya Sharma';
-      _emailCtrl.text = 'priya.sharma@bvrit.ac.in';
-      _idCtrl.text = 'BVRIT-2023-CS-042';
-      _emergencyCtrl.text = '9000012345';
-      _photoCtrl.text = 'https://example.com/photo-priya.jpg';
+      if (ravi) {
+        _nameCtrl.text = 'Ravi Kumar';
+        _emailCtrl.text = 'ravi.kumar@bvrit.ac.in';
+        _idCtrl.text = 'BVRIT-2023-EC-078';
+        _emergencyCtrl.text = '9000099988';
+        _photoCtrl.text = 'https://example.com/photo-ravi.jpg';
+      } else {
+        _nameCtrl.text = 'Priya Sharma';
+        _emailCtrl.text = 'priya.sharma@bvrit.ac.in';
+        _idCtrl.text = 'BVRIT-2023-CS-042';
+        _emergencyCtrl.text = '9000012345';
+        _photoCtrl.text = 'https://example.com/photo-priya.jpg';
+      }
     });
   }
 
@@ -163,49 +171,99 @@ class _PassengerRegistrationScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Demo auto-fill
-                    GestureDetector(
-                      onTap: _fillDemo,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF4A90E2).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: const Color(
-                              0xFF4A90E2,
-                            ).withValues(alpha: 0.5),
-                          ),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(
-                              Icons.auto_fix_high,
-                              color: Color(0xFF4A90E2),
-                              size: 18,
-                            ),
-                            SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Tap to fill demo details  (Priya Sharma)',
-                                style: TextStyle(
-                                  color: Color(0xFF4A90E2),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
+                    // Demo auto-fill — two passengers
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => _fillDemo(),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(
+                                  0xFF4A90E2,
+                                ).withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: const Color(
+                                    0xFF4A90E2,
+                                  ).withValues(alpha: 0.5),
                                 ),
                               ),
+                              child: const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.auto_fix_high,
+                                    color: Color(0xFF4A90E2),
+                                    size: 15,
+                                  ),
+                                  SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      'Priya  (passenger 1)',
+                                      style: TextStyle(
+                                        color: Color(0xFF4A90E2),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            Icon(
-                              Icons.touch_app,
-                              color: Color(0xFF4A90E2),
-                              size: 18,
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => _fillDemo(ravi: true),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(
+                                  0xFF9B5DE5,
+                                ).withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: const Color(
+                                    0xFF9B5DE5,
+                                  ).withValues(alpha: 0.5),
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.auto_fix_high,
+                                    color: Color(0xFF9B5DE5),
+                                    size: 15,
+                                  ),
+                                  SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      'Ravi  (passenger 2)',
+                                      style: TextStyle(
+                                        color: Color(0xFF9B5DE5),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
 

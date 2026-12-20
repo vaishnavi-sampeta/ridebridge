@@ -36,6 +36,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (who == 'driver') {
         _nameCtrl.text = 'Arjun Reddy';
         _phoneCtrl.text = '9876543210';
+      } else if (who == 'passenger2') {
+        _nameCtrl.text = 'Ravi Kumar';
+        _phoneCtrl.text = '9000011122';
       } else {
         _nameCtrl.text = 'Priya Sharma';
         _phoneCtrl.text = '9123456780';
@@ -148,18 +151,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     Expanded(
                       child: _DemoChip(
                         icon: Icons.drive_eta,
-                        label: 'Arjun  (driver)',
+                        label: 'Arjun\n(driver)',
                         color: const Color(0xFF00C896),
                         onTap: () => _fillDemo('driver'),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: _DemoChip(
                         icon: Icons.person,
-                        label: 'Priya  (passenger)',
+                        label: 'Priya\n(passenger 1)',
                         color: const Color(0xFF4A90E2),
                         onTap: () => _fillDemo('passenger'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _DemoChip(
+                        icon: Icons.person,
+                        label: 'Ravi\n(passenger 2)',
+                        color: const Color(0xFF9B5DE5),
+                        onTap: () => _fillDemo('passenger2'),
                       ),
                     ),
                   ],
