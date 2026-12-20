@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../client.dart';
 import '../utils/user_prefs.dart';
-import '../widgets/demo_persona_card.dart';
 import 'role_selection_screen.dart';
 
 /// Shown once on the very first app open.

@@ -3,10 +3,8 @@ import 'package:ridebridge_client/ridebridge_client.dart';
 
 import '../client.dart';
 import '../utils/user_prefs.dart';
-import 'driver_home_screen.dart';
 import 'driver_ratings_screen.dart';
 import 'driver_registration_screen.dart';
-import 'passenger_home_screen.dart';
 import 'passenger_registration_screen.dart';
 import 'role_selection_screen.dart';
 

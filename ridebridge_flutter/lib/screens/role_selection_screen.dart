@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../client.dart';
 import '../utils/user_prefs.dart';
 import 'driver_registration_screen.dart';
-import 'home_screen.dart';
 import 'passenger_registration_screen.dart';
 
 /// Role selection, shown after first registration and again from the

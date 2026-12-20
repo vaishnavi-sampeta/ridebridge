@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../utils/user_prefs.dart';
-import 'fare_split_screen.dart';
 import 'group_screen.dart';
 import 'impact_screen.dart';
 import 'match_results_screen.dart';
@@ -172,10 +171,12 @@ class _PassengerHomeScreenState extends State<PassengerHomeScreen> {
                     title: 'Fare Split',
                     subtitle: 'See transparent cost breakdown & pay via UPI',
                     color: const Color(0xFF9B5DE5),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const FareSplitScreen(),
+                    onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Accept a ride match first — fare split opens automatically.',
+                        ),
+                        backgroundColor: Color(0xFF1A2A3A),
                       ),
                     ),
                   ),

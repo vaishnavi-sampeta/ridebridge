@@ -141,12 +141,12 @@ class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
 
   void _continue() {
     final verified = _profile?.verified ?? false;
+    final Widget dest = verified
+        ? const PostRideScreen()
+        : const DriverHomeScreen();
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(
-        builder: (_) =>
-            verified ? const PostRideScreen() : const DriverHomeScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => dest),
     );
   }
 
