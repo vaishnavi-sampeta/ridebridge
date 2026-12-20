@@ -3,7 +3,7 @@ import 'package:ridebridge_client/ridebridge_client.dart';
 
 import '../client.dart';
 import '../utils/user_prefs.dart';
-import 'home_screen.dart';
+import 'driver_home_screen.dart';
 import 'post_ride_screen.dart';
 
 /// Driver registration: licence and vehicle documents, seat count, and the
@@ -144,7 +144,8 @@ class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => verified ? const PostRideScreen() : const HomeScreen(),
+        builder: (_) =>
+            verified ? const PostRideScreen() : const DriverHomeScreen(),
       ),
     );
   }

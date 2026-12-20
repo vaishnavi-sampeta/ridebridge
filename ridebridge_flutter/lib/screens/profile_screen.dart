@@ -3,8 +3,10 @@ import 'package:ridebridge_client/ridebridge_client.dart';
 
 import '../client.dart';
 import '../utils/user_prefs.dart';
+import 'driver_home_screen.dart';
 import 'driver_ratings_screen.dart';
 import 'driver_registration_screen.dart';
+import 'passenger_home_screen.dart';
 import 'passenger_registration_screen.dart';
 import 'role_selection_screen.dart';
 
@@ -127,13 +129,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _switchRole() async {
-    final switched = await Navigator.push<bool>(
+    // Push role selection. When the user completes the registration flow the
+    // stack ends at the new role-specific dashboard via pushReplacement there,
+    // so just push without waiting for a return value.
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => const RoleSelectionScreen(firstTime: false),
       ),
     );
-    if (switched == true || mounted) await _load();
+    // If the user cancelled (popped back), just reload the profile data.
+    if (mounted) await _load();
   }
 
   @override

@@ -1,8 +1,9 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'client.dart';
-import 'screens/home_screen.dart';
+import 'screens/driver_home_screen.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/passenger_home_screen.dart';
 import 'screens/role_selection_screen.dart';
 import 'utils/user_prefs.dart';
 
@@ -40,8 +41,9 @@ class _Startup extends StatelessWidget {
 
   /// Decides the first screen: onboarding when the user has never
   /// registered, role selection when a registered user has not picked a
-  /// role yet, and Home once a role exists. Roles can be switched later
-  /// from the profile screen without creating another account.
+  /// role yet, and the role-specific dashboard once a role exists.
+  /// Roles can be switched later from the profile screen without creating
+  /// another account.
   Future<String?> _resolveRoute() async {
     final userId = await UserPrefs.getUserId();
     if (userId == null) return 'onboarding';
@@ -54,7 +56,8 @@ class _Startup extends StatelessWidget {
         if (role != null) await UserPrefs.saveRole(role);
       } catch (_) {}
     }
-    return role == null ? 'role' : 'home';
+    // Returns 'driver', 'passenger', 'role', or 'onboarding'.
+    return role ?? 'role';
   }
 
   @override
@@ -72,8 +75,10 @@ class _Startup extends StatelessWidget {
           );
         }
         switch (snap.data) {
-          case 'home':
-            return const HomeScreen();
+          case 'driver':
+            return const DriverHomeScreen();
+          case 'passenger':
+            return const PassengerHomeScreen();
           case 'role':
             return const RoleSelectionScreen(firstTime: true);
           default:

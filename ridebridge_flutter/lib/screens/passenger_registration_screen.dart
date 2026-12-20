@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../client.dart';
 import '../utils/user_prefs.dart';
-import 'home_screen.dart';
+import 'passenger_home_screen.dart';
 
 /// Passenger registration: contact and identity details that make rides
 /// safer — emergency contact, college/company ID and a profile photo —
@@ -115,7 +115,7 @@ class _PassengerRegistrationScreenState
       if (andContinue) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
+          MaterialPageRoute(builder: (_) => const PassengerHomeScreen()),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
