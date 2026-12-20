@@ -121,8 +121,7 @@ class GuestEndpoint extends Endpoint {
       session,
       where: (r) =>
           r.role.equals('driver') &
-          ((r.status.equals('searching') | r.status.equals('matched'))
-              as Expression<bool>),
+          (r.status.equals('searching') | r.status.equals('matched')),
       orderBy: (r) => r.departureTime,
     );
     // Keep rides that still have a free seat, so passengers only ever see
@@ -141,8 +140,7 @@ class GuestEndpoint extends Endpoint {
   /// has passenger ride stubs.
   Future<Ride?> getMyRideStatus(Session session, int userId) async {
     Expression<bool> active(RideTable r) =>
-        ((r.status.equals('searching') | r.status.equals('matched'))
-            as Expression<bool>);
+        r.status.equals('searching') | r.status.equals('matched');
     final driverRides = await Ride.db.find(
       session,
       where: (r) =>
@@ -837,8 +835,7 @@ class GuestEndpoint extends Endpoint {
       session,
       where: (r) =>
           r.role.equals('driver') &
-          ((r.status.equals('searching') | r.status.equals('matched'))
-              as Expression<bool>),
+          (r.status.equals('searching') | r.status.equals('matched')),
     );
     for (final ride in driverRides) {
       if (!pastWindow(ride)) continue;
