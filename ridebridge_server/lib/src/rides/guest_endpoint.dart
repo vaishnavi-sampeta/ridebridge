@@ -139,19 +139,21 @@ class GuestEndpoint extends Endpoint {
   /// driver straight back to the waiting screen, even if the same user also
   /// has passenger ride stubs.
   Future<Ride?> getMyRideStatus(Session session, int userId) async {
-    Expression<bool> active(RideTable r) =>
-        r.status.equals('searching') | r.status.equals('matched');
     final driverRides = await Ride.db.find(
       session,
       where: (r) =>
-          r.userId.equals(userId) & r.role.equals('driver') & active(r),
+          r.userId.equals(userId) &
+          r.role.equals('driver') &
+          (r.status.equals('searching') | r.status.equals('matched')),
       orderBy: (r) => r.createdAt,
     );
     if (driverRides.isNotEmpty) return driverRides.last;
 
     final rides = await Ride.db.find(
       session,
-      where: (r) => r.userId.equals(userId) & active(r),
+      where: (r) =>
+          r.userId.equals(userId) &
+          (r.status.equals('searching') | r.status.equals('matched')),
       orderBy: (r) => r.createdAt,
     );
     return rides.isEmpty ? null : rides.last;
