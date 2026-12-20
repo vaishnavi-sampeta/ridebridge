@@ -4,6 +4,7 @@ import '../utils/user_prefs.dart';
 import 'group_screen.dart';
 import 'impact_screen.dart';
 import 'match_results_screen.dart';
+import 'onboarding_screen.dart';
 import 'profile_screen.dart';
 import 'rescue_screen.dart';
 import 'role_selection_screen.dart';
@@ -121,6 +122,28 @@ class _PassengerHomeScreenState extends State<PassengerHomeScreen> {
                               Icons.person,
                               color: _blue,
                               size: 18,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        // Demo: switch user
+                        GestureDetector(
+                          onTap: () async {
+                            await UserPrefs.clear();
+                            if (!context.mounted) return;
+                            Navigator.of(context).pushAndRemoveUntil(
+                              MaterialPageRoute(
+                                builder: (_) => const OnboardingScreen(),
+                              ),
+                              (_) => false,
+                            );
+                          },
+                          child: const Tooltip(
+                            message: 'Switch user (demo)',
+                            child: Icon(
+                              Icons.switch_account,
+                              color: Colors.white38,
+                              size: 20,
                             ),
                           ),
                         ),

@@ -6,6 +6,7 @@ import 'driver_ratings_screen.dart';
 import 'driver_registration_screen.dart';
 import 'driver_waiting_screen.dart';
 import 'impact_screen.dart';
+import 'onboarding_screen.dart';
 import 'post_ride_screen.dart';
 import 'profile_screen.dart';
 import 'role_selection_screen.dart';
@@ -243,6 +244,28 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                               Icons.person,
                               color: _green,
                               size: 18,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        // Demo: switch user
+                        GestureDetector(
+                          onTap: () async {
+                            await UserPrefs.clear();
+                            if (!context.mounted) return;
+                            Navigator.of(context).pushAndRemoveUntil(
+                              MaterialPageRoute(
+                                builder: (_) => const OnboardingScreen(),
+                              ),
+                              (_) => false,
+                            );
+                          },
+                          child: const Tooltip(
+                            message: 'Switch user (demo)',
+                            child: Icon(
+                              Icons.switch_account,
+                              color: Colors.white38,
+                              size: 20,
                             ),
                           ),
                         ),

@@ -9,6 +9,7 @@ import '../utils/geo.dart';
 import '../utils/user_prefs.dart';
 import '../widgets/preset_location_field.dart';
 import 'fare_split_screen.dart';
+import 'onboarding_screen.dart';
 
 // ---------------------------------------------------------------------------
 // Find Matches / Passenger view
@@ -392,7 +393,7 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
         actions: [
           if (_myName != null)
             Container(
-              margin: const EdgeInsets.only(right: 12),
+              margin: const EdgeInsets.only(right: 4),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: const Color(0xFF4A90E2).withValues(alpha: 0.15),
@@ -410,6 +411,19 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
                 ),
               ),
             ),
+          // ── Demo: switch to a different user ──────────────────────
+          IconButton(
+            tooltip: 'Switch user (demo reset)',
+            icon: const Icon(Icons.switch_account, color: Colors.white54),
+            onPressed: () async {
+              await UserPrefs.clear();
+              if (!mounted) return;
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+                (_) => false,
+              );
+            },
+          ),
         ],
       ),
       body: _loading
