@@ -292,8 +292,7 @@ class GuestEndpoint extends Endpoint {
       where: (r) =>
           r.userId.equals(driverUserId) &
           r.role.equals('driver') &
-          ((r.status.equals('searching') | r.status.equals('matched'))
-              as Expression<bool>),
+          (r.status.equals('searching') | r.status.equals('matched')),
     );
     if (driverRides.isEmpty) return [];
 
