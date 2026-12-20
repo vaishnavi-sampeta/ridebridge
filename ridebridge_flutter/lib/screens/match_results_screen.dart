@@ -67,15 +67,16 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
     if (!mounted) return;
     try {
       final posts = await client.guest.getDriverPosts();
-      final visible = _myUserId == null
-          ? posts
-          : posts.where((p) => p.userId != _myUserId).toList();
+      // Show all driver posts — do not filter out the current user's own post.
+      // In a demo both roles are tested from the same device; filtering by
+      // userId hides the only visible post when driver and passenger share
+      // the same stored identity.
       if (mounted) {
         setState(() {
-          _driverPosts = visible;
-          _statusMessage = visible.isEmpty
+          _driverPosts = posts;
+          _statusMessage = posts.isEmpty
               ? 'No rides posted yet — be the first to post!'
-              : '${visible.length} driver post(s) live';
+              : '${posts.length} driver post(s) live';
         });
       }
 

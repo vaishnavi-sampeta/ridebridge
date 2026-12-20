@@ -64,13 +64,23 @@ class _DriverWaitingScreenState extends State<DriverWaitingScreen> {
           _rideActive =
               ride != null &&
               (ride.status == 'searching' || ride.status == 'matched');
-          _requests = matches
-              .map((m) => _RequestRow(match: m, state: _RequestState.pending))
-              .toList();
+
+          // Merge incoming matches with existing rows so that any request
+          // the driver is currently accepting/rejecting keeps its in-progress
+          // state instead of being reset to pending by the poll.
+          final existingById = {for (final r in _requests) r.match.id: r};
+          _requests = matches.map((m) {
+            final existing = existingById[m.id];
+            if (existing != null && existing.state != _RequestState.pending) {
+              // Keep the in-progress state; update the match data.
+              return _RequestRow(match: m, state: existing.state);
+            }
+            return _RequestRow(match: m, state: _RequestState.pending);
+          }).toList();
         });
       }
     } catch (_) {
-      // Keep showing last state
+      // Keep showing last state on transient network errors.
     }
   }
 
@@ -99,7 +109,7 @@ class _DriverWaitingScreenState extends State<DriverWaitingScreen> {
   Future<void> _accept(_RequestRow row) async {
     setState(() => row.state = _RequestState.accepting);
     try {
-      final updated = await client.guest.acceptRequest(row.match.id!);
+      await client.guest.acceptRequest(row.match.id!);
 
       // Fetch the passenger's ride and profile for the fare split screen.
       Ride? passengerRide = _rideCache[row.match.rideBId];

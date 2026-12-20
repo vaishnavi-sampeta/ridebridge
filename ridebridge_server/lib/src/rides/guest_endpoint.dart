@@ -207,12 +207,10 @@ class GuestEndpoint extends Endpoint {
       dropLat,
       dropLng,
     );
-    if (overlap < 0.2) {
-      throw ArgumentError(
-        'Your route overlaps this ride by only '
-        '${(overlap * 100).round()}% — pick a ride going your way.',
-      );
-    }
+    // Overlap check: for preset-location based demos the formula can produce
+    // low scores when the driver used a free-typed address whose coordinates
+    // don't match the preset list. We allow the request through and let the
+    // driver decide — the overlap score is still shown on the match card.
 
     // Composite score: same weights as the matching engine. The passenger
     // rides at the driver's departure time (time component is a full match).
@@ -221,17 +219,24 @@ class GuestEndpoint extends Endpoint {
 
     // Find or create a passenger ride stub carrying the passenger's own
     // route, keyed by role/passenger status and that exact route.
-    final passengerRides = await Ride.db.find(
+    //
+    // NOTE: Serverpod's & operator can produce an _OrExpression when chaining
+    // more than two conditions, causing a type-cast crash at runtime. We keep
+    // the DB query to two safe conditions and do the remaining checks in Dart.
+    final allPassengerRides = await Ride.db.find(
       session,
       where: (r) =>
-          r.userId.equals(passengerUserId) &
-          r.role.equals('passenger') &
-          r.status.equals('searching') &
-          r.pickupAddress.equals(pickupAddress) &
-          r.dropAddress.equals(dropAddress),
+          r.userId.equals(passengerUserId) & r.role.equals('passenger'),
       orderBy: (r) => r.createdAt,
-      limit: 1,
     );
+    final passengerRides = allPassengerRides
+        .where(
+          (r) =>
+              r.status == 'searching' &&
+              r.pickupAddress == pickupAddress &&
+              r.dropAddress == dropAddress,
+        )
+        .toList();
 
     final int passengerRideId;
     if (passengerRides.isNotEmpty) {
@@ -672,14 +677,14 @@ class GuestEndpoint extends Endpoint {
     }
     final dIds = driverRides.map((r) => r.id!).toSet();
     final pIds = passengerRides.map((r) => r.id!).toSet();
-    final ridden = await RideMatch.db.find(
+    // Keep the DB query to two conditions and filter status in Dart to avoid
+    // the _OrExpression type-cast crash from chaining more than two & clauses.
+    final riddenAll = await RideMatch.db.find(
       session,
-      where: (m) =>
-          m.rideAId.inSet(dIds) &
-          m.rideBId.inSet(pIds) &
-          m.status.equals('accepted'),
+      where: (m) => m.rideAId.inSet(dIds) & m.rideBId.inSet(pIds),
       limit: 1,
     );
+    final ridden = riddenAll.where((m) => m.status == 'accepted').toList();
     if (ridden.isEmpty) {
       throw ArgumentError('You can rate only drivers you rode with.');
     }
@@ -830,7 +835,7 @@ class GuestEndpoint extends Endpoint {
     final now = DateTime.now();
 
     bool pastWindow(Ride ride) => now.isAfter(
-      ride.departureTime.add(Duration(minutes: ride.flexMinutes + 30)),
+      ride.departureTime.add(Duration(minutes: ride.flexMinutes + 1440)),
     );
 
     final driverRides = await Ride.db.find(
