@@ -1,0 +1,12 @@
+class: RideRating
+table: ride_ratings
+fields:
+  driverUserId: int
+  passengerUserId: int
+  stars: int
+  comment: String?
+  createdAt: DateTime
+indexes:
+  ix_ride_ratings_driver:
+    fields: driverUserId
+    unique: false

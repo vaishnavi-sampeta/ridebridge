@@ -19,9 +19,12 @@ abstract class DriverProfile
     required this.authUserId,
     required this.licenceNumber,
     this.licencePhoto,
+    this.rcNumber,
     required this.vehicleModel,
     required this.vehicleNumber,
     required this.seatsAvailable,
+    required this.verified,
+    this.verifiedAt,
     required this.createdAt,
   });
 
@@ -30,9 +33,12 @@ abstract class DriverProfile
     required String authUserId,
     required String licenceNumber,
     String? licencePhoto,
+    String? rcNumber,
     required String vehicleModel,
     required String vehicleNumber,
     required int seatsAvailable,
+    required bool verified,
+    DateTime? verifiedAt,
     required DateTime createdAt,
   }) = _DriverProfileImpl;
 
@@ -42,9 +48,16 @@ abstract class DriverProfile
       authUserId: jsonSerialization['authUserId'] as String,
       licenceNumber: jsonSerialization['licenceNumber'] as String,
       licencePhoto: jsonSerialization['licencePhoto'] as String?,
+      rcNumber: jsonSerialization['rcNumber'] as String?,
       vehicleModel: jsonSerialization['vehicleModel'] as String,
       vehicleNumber: jsonSerialization['vehicleNumber'] as String,
       seatsAvailable: jsonSerialization['seatsAvailable'] as int,
+      verified: _isc.BoolJsonExtension.fromJson(jsonSerialization['verified']),
+      verifiedAt: jsonSerialization['verifiedAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(
+              jsonSerialization['verifiedAt'],
+            ),
       createdAt: _isc.DateTimeJsonExtension.fromJson(
         jsonSerialization['createdAt'],
       ),
@@ -62,11 +75,17 @@ abstract class DriverProfile
 
   String? licencePhoto;
 
+  String? rcNumber;
+
   String vehicleModel;
 
   String vehicleNumber;
 
   int seatsAvailable;
+
+  bool verified;
+
+  DateTime? verifiedAt;
 
   DateTime createdAt;
 
@@ -78,9 +97,12 @@ abstract class DriverProfile
     String? authUserId,
     String? licenceNumber,
     String? licencePhoto,
+    String? rcNumber,
     String? vehicleModel,
     String? vehicleNumber,
     int? seatsAvailable,
+    bool? verified,
+    DateTime? verifiedAt = const _isc.$UndefinedDateTime(),
     DateTime? createdAt,
   });
   @override
@@ -91,9 +113,12 @@ abstract class DriverProfile
       'authUserId': authUserId,
       'licenceNumber': licenceNumber,
       if (licencePhoto != null) 'licencePhoto': licencePhoto,
+      if (rcNumber != null) 'rcNumber': rcNumber,
       'vehicleModel': vehicleModel,
       'vehicleNumber': vehicleNumber,
       'seatsAvailable': seatsAvailable,
+      'verified': verified,
+      if (verifiedAt != null) 'verifiedAt': verifiedAt?.toJson(),
       'createdAt': createdAt.toJson(),
     };
   }
@@ -106,9 +131,12 @@ abstract class DriverProfile
       'authUserId': authUserId,
       'licenceNumber': licenceNumber,
       if (licencePhoto != null) 'licencePhoto': licencePhoto,
+      if (rcNumber != null) 'rcNumber': rcNumber,
       'vehicleModel': vehicleModel,
       'vehicleNumber': vehicleNumber,
       'seatsAvailable': seatsAvailable,
+      'verified': verified,
+      if (verifiedAt != null) 'verifiedAt': verifiedAt?.toJson(),
       'createdAt': createdAt.toJson(),
     };
   }
@@ -127,18 +155,24 @@ class _DriverProfileImpl extends DriverProfile {
     required String authUserId,
     required String licenceNumber,
     String? licencePhoto,
+    String? rcNumber,
     required String vehicleModel,
     required String vehicleNumber,
     required int seatsAvailable,
+    required bool verified,
+    DateTime? verifiedAt,
     required DateTime createdAt,
   }) : super._(
          id: id,
          authUserId: authUserId,
          licenceNumber: licenceNumber,
          licencePhoto: licencePhoto,
+         rcNumber: rcNumber,
          vehicleModel: vehicleModel,
          vehicleNumber: vehicleNumber,
          seatsAvailable: seatsAvailable,
+         verified: verified,
+         verifiedAt: verifiedAt,
          createdAt: createdAt,
        );
 
@@ -151,9 +185,12 @@ class _DriverProfileImpl extends DriverProfile {
     String? authUserId,
     String? licenceNumber,
     Object? licencePhoto = _Undefined,
+    Object? rcNumber = _Undefined,
     String? vehicleModel,
     String? vehicleNumber,
     int? seatsAvailable,
+    bool? verified,
+    DateTime? verifiedAt = const _isc.$UndefinedDateTime(),
     DateTime? createdAt,
   }) {
     return DriverProfile(
@@ -161,9 +198,14 @@ class _DriverProfileImpl extends DriverProfile {
       authUserId: authUserId ?? this.authUserId,
       licenceNumber: licenceNumber ?? this.licenceNumber,
       licencePhoto: licencePhoto is String? ? licencePhoto : this.licencePhoto,
+      rcNumber: rcNumber is String? ? rcNumber : this.rcNumber,
       vehicleModel: vehicleModel ?? this.vehicleModel,
       vehicleNumber: vehicleNumber ?? this.vehicleNumber,
       seatsAvailable: seatsAvailable ?? this.seatsAvailable,
+      verified: verified ?? this.verified,
+      verifiedAt: verifiedAt is _isc.UndefinedSentinel
+          ? this.verifiedAt
+          : verifiedAt,
       createdAt: createdAt ?? this.createdAt,
     );
   }

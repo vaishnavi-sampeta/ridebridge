@@ -14,6 +14,8 @@
 import 'package:ridebridge_server/src/generated/rides/ride.dart' as _iz8nzpkg;
 import 'package:ridebridge_server/src/generated/rides/ride_match.dart'
     as _iueakzxx;
+import 'package:ridebridge_server/src/generated/rides/ride_rating.dart'
+    as _i6f9k4hu;
 import 'package:ridebridge_server/src/generated/rides/ride_user.dart'
     as _i1p9evvd;
 import 'package:serverpod/protocol.dart' as _isp;
@@ -31,6 +33,7 @@ import 'rides/rescue_option.dart' as _ib8n6vun;
 import 'rides/rescue_result.dart' as _ixr6j5gr;
 import 'rides/ride.dart' as _ianvh4p4;
 import 'rides/ride_match.dart' as _i2r9um8f;
+import 'rides/ride_rating.dart' as _itomwnp9;
 import 'rides/ride_user.dart' as _i8pskd3x;
 export 'greetings/greeting.dart';
 export 'rides/driver_profile.dart';
@@ -41,6 +44,7 @@ export 'rides/rescue_option.dart';
 export 'rides/rescue_result.dart';
 export 'rides/ride.dart';
 export 'rides/ride_match.dart';
+export 'rides/ride_rating.dart';
 export 'rides/ride_user.dart';
 
 class Protocol extends _is.DatabaseSerializationManager
@@ -65,6 +69,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ixr6j5gr.RescueResult>,
           _is.getType<_ianvh4p4.Ride>,
           _is.getType<_i2r9um8f.RideMatch>,
+          _is.getType<_itomwnp9.RideRating>,
           _is.getType<_i8pskd3x.RideUser>,
           _is.getType<_izw8z7ou.Greeting?>,
           _is.getType<_iy66fi2g.DriverProfile?>,
@@ -75,12 +80,14 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ixr6j5gr.RescueResult?>,
           _is.getType<_ianvh4p4.Ride?>,
           _is.getType<_i2r9um8f.RideMatch?>,
+          _is.getType<_itomwnp9.RideRating?>,
           _is.getType<_i8pskd3x.RideUser?>,
           _is.getType<List<String>>,
           _is.getType<List<_i5ne8hoo.GroupFare>>,
           _is.getType<List<_ib8n6vun.RescueOption>>,
           _is.getType<List<_iz8nzpkg.Ride>>,
           _is.getType<List<_iueakzxx.RideMatch>>,
+          _is.getType<List<_i6f9k4hu.RideRating>>,
           _is.getType<Map<String, double>>,
           _is.getType<List<double>>,
           _is.getType<List<int>>,
@@ -101,6 +108,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'RescueResult',
           'Ride',
           'RideMatch',
+          'RideRating',
           'RideUser',
         ],
       );
@@ -145,6 +153,12 @@ class Protocol extends _is.DatabaseSerializationManager
           dartType: 'String?',
         ),
         _isp.ColumnDefinition(
+          name: 'rcNumber',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
           name: 'vehicleModel',
           columnType: _isp.ColumnType.text,
           isNullable: false,
@@ -161,6 +175,18 @@ class Protocol extends _is.DatabaseSerializationManager
           columnType: _isp.ColumnType.bigint,
           isNullable: false,
           dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'verified',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+        ),
+        _isp.ColumnDefinition(
+          name: 'verifiedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
         ),
         _isp.ColumnDefinition(
           name: 'createdAt',
@@ -258,6 +284,68 @@ class Protocol extends _is.DatabaseSerializationManager
       managed: true,
     ),
     _isp.TableDefinition(
+      name: 'ride_ratings',
+      dartName: 'RideRating',
+      schema: 'public',
+      module: 'ridebridge',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'driverUserId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'passengerUserId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'stars',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'comment',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'ix_ride_ratings_driver',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'driverUserId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
       name: 'ride_users',
       dartName: 'RideUser',
       schema: 'public',
@@ -290,6 +378,24 @@ class Protocol extends _is.DatabaseSerializationManager
         ),
         _isp.ColumnDefinition(
           name: 'email',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'emergencyContact',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'photoUrl',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'collegeCompanyId',
           columnType: _isp.ColumnType.text,
           isNullable: true,
           dartType: 'String?',
@@ -496,6 +602,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _i2r9um8f.RideMatch) {
       return _i2r9um8f.RideMatch.fromJson(data) as T;
     }
+    if (t == _itomwnp9.RideRating) {
+      return _itomwnp9.RideRating.fromJson(data) as T;
+    }
     if (t == _i8pskd3x.RideUser) {
       return _i8pskd3x.RideUser.fromJson(data) as T;
     }
@@ -527,6 +636,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_i2r9um8f.RideMatch?>()) {
       return (data != null ? _i2r9um8f.RideMatch.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_itomwnp9.RideRating?>()) {
+      return (data != null ? _itomwnp9.RideRating.fromJson(data) : null) as T;
+    }
     if (t == _is.getType<_i8pskd3x.RideUser?>()) {
       return (data != null ? _i8pskd3x.RideUser.fromJson(data) : null) as T;
     }
@@ -552,6 +664,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == List<_iueakzxx.RideMatch>) {
       return (data as List)
               .map((e) => deserialize<_iueakzxx.RideMatch>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i6f9k4hu.RideRating>) {
+      return (data as List)
+              .map((e) => deserialize<_i6f9k4hu.RideRating>(e))
               .toList()
           as T;
     }
@@ -597,6 +715,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _ixr6j5gr.RescueResult => 'RescueResult',
       _ianvh4p4.Ride => 'Ride',
       _i2r9um8f.RideMatch => 'RideMatch',
+      _itomwnp9.RideRating => 'RideRating',
       _i8pskd3x.RideUser => 'RideUser',
       _ => null,
     };
@@ -630,6 +749,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'Ride';
       case _i2r9um8f.RideMatch():
         return 'RideMatch';
+      case _itomwnp9.RideRating():
+        return 'RideRating';
       case _i8pskd3x.RideUser():
         return 'RideUser';
     }
@@ -684,6 +805,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'RideMatch') {
       return deserialize<_i2r9um8f.RideMatch>(data['data']);
+    }
+    if (dataClassName == 'RideRating') {
+      return deserialize<_itomwnp9.RideRating>(data['data']);
     }
     if (dataClassName == 'RideUser') {
       return deserialize<_i8pskd3x.RideUser>(data['data']);
@@ -741,6 +865,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _ianvh4p4.Ride.t;
       case _i2r9um8f.RideMatch:
         return _i2r9um8f.RideMatch.t;
+      case _itomwnp9.RideRating:
+        return _itomwnp9.RideRating.t;
       case _i8pskd3x.RideUser:
         return _i8pskd3x.RideUser.t;
     }

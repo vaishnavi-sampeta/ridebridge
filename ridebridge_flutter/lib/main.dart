@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'client.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/role_selection_screen.dart';
 import 'utils/user_prefs.dart';
 
 void main() async {
@@ -37,10 +38,29 @@ class RideBridgeApp extends StatelessWidget {
 class _Startup extends StatelessWidget {
   const _Startup();
 
+  /// Decides the first screen: onboarding when the user has never
+  /// registered, role selection when a registered user has not picked a
+  /// role yet, and Home once a role exists. Roles can be switched later
+  /// from the profile screen without creating another account.
+  Future<String?> _resolveRoute() async {
+    final userId = await UserPrefs.getUserId();
+    if (userId == null) return 'onboarding';
+
+    var role = await UserPrefs.getUserRole();
+    if (role == null) {
+      try {
+        final user = await client.guest.getUserById(userId);
+        role = user?.role;
+        if (role != null) await UserPrefs.saveRole(role);
+      } catch (_) {}
+    }
+    return role == null ? 'role' : 'home';
+  }
+
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<int?>(
-      future: UserPrefs.getUserId(),
+    return FutureBuilder<String?>(
+      future: _resolveRoute(),
       builder: (context, snap) {
         // Still loading
         if (snap.connectionState != ConnectionState.done) {
@@ -51,11 +71,14 @@ class _Startup extends StatelessWidget {
             ),
           );
         }
-        // Registered → Home; not registered → Onboarding
-        if (snap.data != null) {
-          return const HomeScreen();
+        switch (snap.data) {
+          case 'home':
+            return const HomeScreen();
+          case 'role':
+            return const RoleSelectionScreen(firstTime: true);
+          default:
+            return const OnboardingScreen();
         }
-        return const OnboardingScreen();
       },
     );
   }

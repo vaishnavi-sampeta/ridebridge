@@ -25,6 +25,8 @@ import 'package:ridebridge_client/src/protocol/rides/rescue_result.dart'
 import 'package:ridebridge_client/src/protocol/rides/ride.dart' as _i5hljgy8;
 import 'package:ridebridge_client/src/protocol/rides/ride_match.dart'
     as _ibpwrue2;
+import 'package:ridebridge_client/src/protocol/rides/ride_rating.dart'
+    as _i4wgz2ok;
 import 'package:ridebridge_client/src/protocol/rides/ride_user.dart'
     as _iri47bt8;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
@@ -841,7 +843,9 @@ class EndpointGuest extends _isc.EndpointRef {
   /// Post a driver ride without requiring a Serverpod auth session.
   ///
   /// Uses [userId] (the int primary key from [registerUser]) to identify
-  /// the driver.
+  /// the driver. Gated on driver document verification: a ride can only be
+  /// published by a driver whose licence and vehicle details have been
+  /// verified.
   _ida.Future<_i5hljgy8.Ride> postRideAsUser({
     required int userId,
     required double pickupLat,
@@ -876,7 +880,7 @@ class EndpointGuest extends _isc.EndpointRef {
     },
   );
 
-  /// All active driver posts (searching, flex window still open).
+  /// All active driver posts (seats still free, flex window still open).
   _ida.Future<List<_i5hljgy8.Ride>> getDriverPosts() =>
       caller.callServerEndpoint<List<_i5hljgy8.Ride>>(
         'guest',
@@ -885,6 +889,10 @@ class EndpointGuest extends _isc.EndpointRef {
       );
 
   /// Latest active ride for a user (searching or matched).
+  ///
+  /// Prefers the user's own driver post so the Home screen can route a
+  /// driver straight back to the waiting screen, even if the same user also
+  /// has passenger ride stubs.
   _ida.Future<_i5hljgy8.Ride?> getMyRideStatus(int userId) =>
       caller.callServerEndpoint<_i5hljgy8.Ride?>(
         'guest',
@@ -892,20 +900,50 @@ class EndpointGuest extends _isc.EndpointRef {
         {'userId': userId},
       );
 
+  /// Fetch a single ride by id (used to resolve a match's passenger ride).
+  _ida.Future<_i5hljgy8.Ride?> getRideById(int rideId) =>
+      caller.callServerEndpoint<_i5hljgy8.Ride?>(
+        'guest',
+        'getRideById',
+        {'rideId': rideId},
+      );
+
   /// Passenger requests to join a driver's ride (no-auth version).
+  ///
+  /// The passenger supplies their OWN pickup and drop points, so the server
+  /// can measure how much of the driver's route is actually shared, reject
+  /// requests whose routes barely overlap, and later split the fare by
+  /// shared/solo/detour kilometres instead of an even 50/50.
   _ida.Future<_ibpwrue2.RideMatch> requestRide({
     required int passengerUserId,
     required int driverRideId,
+    required double pickupLat,
+    required double pickupLng,
+    required String pickupAddress,
+    required double dropLat,
+    required double dropLng,
+    required String dropAddress,
+    int? flexMinutes,
   }) => caller.callServerEndpoint<_ibpwrue2.RideMatch>(
     'guest',
     'requestRide',
     {
       'passengerUserId': passengerUserId,
       'driverRideId': driverRideId,
+      'pickupLat': pickupLat,
+      'pickupLng': pickupLng,
+      'pickupAddress': pickupAddress,
+      'dropLat': dropLat,
+      'dropLng': dropLng,
+      'dropAddress': dropAddress,
+      'flexMinutes': flexMinutes,
     },
   );
 
   /// All pending passenger requests on a driver's rides.
+  ///
+  /// Includes rides already 'matched' (first passenger accepted) so the
+  /// driver can keep accepting further requests until the seats run out.
   _ida.Future<List<_ibpwrue2.RideMatch>> getPendingRequestsForDriver(
     int driverUserId,
   ) => caller.callServerEndpoint<List<_ibpwrue2.RideMatch>>(
@@ -927,7 +965,27 @@ class EndpointGuest extends _isc.EndpointRef {
     },
   );
 
+  /// The passenger's own ride stub for a request on a given driver post.
+  /// Returned to the passenger when a driver accepts, so the fare split is
+  /// computed from the passenger's real pickup/drop route.
+  _ida.Future<_i5hljgy8.Ride?> getRequestRide({
+    required int passengerUserId,
+    required int driverRideId,
+  }) => caller.callServerEndpoint<_i5hljgy8.Ride?>(
+    'guest',
+    'getRequestRide',
+    {
+      'passengerUserId': passengerUserId,
+      'driverRideId': driverRideId,
+    },
+  );
+
   /// Driver accepts a passenger request (no-auth version).
+  ///
+  /// The fare is split by route geometry, not 50/50: shared kilometres are
+  /// halved, each side pays the fuel for its own solo kilometres, and the
+  /// passenger pays for the detour driven to collect them. Defaults are
+  /// ₹103/L fuel and 15 km/L mileage, matching the fare split screen.
   _ida.Future<_ibpwrue2.RideMatch> acceptRequest(int matchId) =>
       caller.callServerEndpoint<_ibpwrue2.RideMatch>(
         'guest',
@@ -949,6 +1007,133 @@ class EndpointGuest extends _isc.EndpointRef {
         'guest',
         'getUserById',
         {'userId': userId},
+      );
+
+  /// Find or create the RideUser row for a phone number.
+  ///
+  /// Used right after phone OTP login, where the auth account exists but the
+  /// profile row may not have been created yet.
+  _ida.Future<_iri47bt8.RideUser> ensureUserByPhone(String phone) =>
+      caller.callServerEndpoint<_iri47bt8.RideUser>(
+        'guest',
+        'ensureUserByPhone',
+        {'phone': phone},
+      );
+
+  /// Updates the editable parts of a profile: name, email, emergency contact,
+  /// profile photo URL, college/company ID and UPI id.
+  _ida.Future<_iri47bt8.RideUser> saveProfile({
+    required int userId,
+    String? name,
+    String? email,
+    String? emergencyContact,
+    String? photoUrl,
+    String? collegeCompanyId,
+    String? upiId,
+  }) => caller.callServerEndpoint<_iri47bt8.RideUser>(
+    'guest',
+    'saveProfile',
+    {
+      'userId': userId,
+      'name': name,
+      'email': email,
+      'emergencyContact': emergencyContact,
+      'photoUrl': photoUrl,
+      'collegeCompanyId': collegeCompanyId,
+      'upiId': upiId,
+    },
+  );
+
+  /// Saves the chosen role ('driver' or 'passenger'). Users can switch
+  /// between roles at any time; the same account is kept.
+  _ida.Future<_iri47bt8.RideUser> saveRole(
+    int userId,
+    String role,
+  ) => caller.callServerEndpoint<_iri47bt8.RideUser>(
+    'guest',
+    'saveRole',
+    {
+      'userId': userId,
+      'role': role,
+    },
+  );
+
+  /// Saves the driver document details (licence, RC, vehicle, seats).
+  ///
+  /// Editing licence, RC or vehicle details resets verification, since the
+  /// changed documents must be checked again. A seats-only edit keeps the
+  /// existing verification.
+  _ida.Future<_ic04i7z7.DriverProfile> saveDriverProfile({
+    required int userId,
+    required String licenceNumber,
+    String? licencePhoto,
+    String? rcNumber,
+    required String vehicleModel,
+    required String vehicleNumber,
+    required int seatsAvailable,
+  }) => caller.callServerEndpoint<_ic04i7z7.DriverProfile>(
+    'guest',
+    'saveDriverProfile',
+    {
+      'userId': userId,
+      'licenceNumber': licenceNumber,
+      'licencePhoto': licencePhoto,
+      'rcNumber': rcNumber,
+      'vehicleModel': vehicleModel,
+      'vehicleNumber': vehicleNumber,
+      'seatsAvailable': seatsAvailable,
+    },
+  );
+
+  /// The signed-up user's own driver document profile, or null.
+  /// Only ever returned for the caller's own account — licence and RC
+  /// details are never exposed to other riders.
+  _ida.Future<_ic04i7z7.DriverProfile?> getMyDriverProfile(int userId) =>
+      caller.callServerEndpoint<_ic04i7z7.DriverProfile?>(
+        'guest',
+        'getMyDriverProfile',
+        {'userId': userId},
+      );
+
+  /// Marks the driver's documents as verified (dev/demo stand-in for the
+  /// operator review that production would run).
+  _ida.Future<_ic04i7z7.DriverProfile> verifyDriverProfile(int userId) =>
+      caller.callServerEndpoint<_ic04i7z7.DriverProfile>(
+        'guest',
+        'verifyDriverProfile',
+        {'userId': userId},
+      );
+
+  /// Passenger rates a driver they actually completed a ride with.
+  ///
+  /// The rating is accepted only when an accepted match links one of the
+  /// driver's driver-rides to one of the passenger's rides, and each
+  /// passenger rates a driver at most once — repeated calls update the
+  /// existing rating.
+  _ida.Future<_i4wgz2ok.RideRating> rateDriver({
+    required int driverUserId,
+    required int passengerUserId,
+    required int stars,
+    String? comment,
+  }) => caller.callServerEndpoint<_i4wgz2ok.RideRating>(
+    'guest',
+    'rateDriver',
+    {
+      'driverUserId': driverUserId,
+      'passengerUserId': passengerUserId,
+      'stars': stars,
+      'comment': comment,
+    },
+  );
+
+  /// Public ratings of a driver: stars, comment and time only. Passenger
+  /// names are resolved separately by the caller from RideUser rows, which
+  /// carry no driver documents.
+  _ida.Future<List<_i4wgz2ok.RideRating>> getDriverRatings(int driverUserId) =>
+      caller.callServerEndpoint<List<_i4wgz2ok.RideRating>>(
+        'guest',
+        'getDriverRatings',
+        {'driverUserId': driverUserId},
       );
 }
 
@@ -1245,13 +1430,15 @@ class EndpointUser extends _isc.EndpointRef {
         {'role': role},
       );
 
-  /// Saves the driver onboarding details (licence, vehicle, seats).
+  /// Saves the driver document details (licence, RC, vehicle, seats).
   ///
-  /// Creates the driver profile the first time and updates it afterwards.
-  /// Choosing to save driver details also marks the user as a driver.
+  /// Editing licence, RC or vehicle details resets verification, since the
+  /// changed documents must be checked again; a seats-only edit keeps it.
+  /// Saving driver details also marks the user as a driver.
   _ida.Future<_ic04i7z7.DriverProfile?> saveDriverProfile({
     required String licenceNumber,
     String? licencePhoto,
+    String? rcNumber,
     required String vehicleModel,
     required String vehicleNumber,
     required int seatsAvailable,
@@ -1261,6 +1448,7 @@ class EndpointUser extends _isc.EndpointRef {
     {
       'licenceNumber': licenceNumber,
       'licencePhoto': licencePhoto,
+      'rcNumber': rcNumber,
       'vehicleModel': vehicleModel,
       'vehicleNumber': vehicleNumber,
       'seatsAvailable': seatsAvailable,
@@ -1268,6 +1456,8 @@ class EndpointUser extends _isc.EndpointRef {
   );
 
   /// The signed-in user's saved driver details, or null if they have none.
+  /// Returned only for the caller's own account; licence and RC details are
+  /// never exposed to other riders.
   _ida.Future<_ic04i7z7.DriverProfile?> getMyDriverProfile() =>
       caller.callServerEndpoint<_ic04i7z7.DriverProfile?>(
         'user',
@@ -1276,7 +1466,8 @@ class EndpointUser extends _isc.EndpointRef {
       );
 
   /// Profiles of the given users, used to show partner names, UPI ids and
-  /// reliability scores on the match results screen.
+  /// reliability scores on the match results screen. RideUser rows carry no
+  /// driver documents, so this list is safe to expose.
   _ida.Future<List<_iri47bt8.RideUser>> getProfilesByIds(List<int> userIds) =>
       caller.callServerEndpoint<List<_iri47bt8.RideUser>>(
         'user',

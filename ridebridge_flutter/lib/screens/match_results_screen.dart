@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:ridebridge_client/ridebridge_client.dart';
 
 import '../client.dart';
+import '../utils/geo.dart';
 import '../utils/user_prefs.dart';
+import '../widgets/preset_location_field.dart';
 import 'fare_split_screen.dart';
 
 // ---------------------------------------------------------------------------
@@ -64,12 +66,15 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
     if (!mounted) return;
     try {
       final posts = await client.guest.getDriverPosts();
+      final visible = _myUserId == null
+          ? posts
+          : posts.where((p) => p.userId != _myUserId).toList();
       if (mounted) {
         setState(() {
-          _driverPosts = posts;
-          _statusMessage = posts.isEmpty
-              ? 'No rides posted yet'
-              : '${posts.length} driver post(s) live';
+          _driverPosts = visible;
+          _statusMessage = visible.isEmpty
+              ? 'No rides posted yet — be the first to post!'
+              : '${visible.length} driver post(s) live';
         });
       }
 
@@ -96,18 +101,45 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
           }
         }
       }
-    } catch (_) {
+    } catch (e) {
+      // Only fall back to demo if we have never loaded real posts.
+      // Once real posts are shown, keep showing them even if a poll fails.
       if (_driverPosts.isEmpty && mounted) {
         setState(() {
-          _driverPosts = _demoPosts();
-          _statusMessage = 'Demo posts (server unreachable)';
+          _statusMessage = 'Connecting to server…';
         });
       }
     }
   }
 
+  /// Opens a sheet where the passenger enters THEIR OWN pickup and drop.
+  /// Those points are what the server uses to measure route overlap, reject
+  /// bad-fit rides, and split the fare by shared kilometres.
   Future<void> _requestRide(Ride post) async {
-    if (_myUserId == null) return;
+    if (_myUserId == null) {
+      _showSnack('Please complete onboarding first.');
+      return;
+    }
+    // Guard: demo posts have no DB id — can't be requested
+    if (post.id == null) {
+      _showSnack('This is a demo post. Post a real ride to test requesting.');
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF1A2A3A),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => _RequestRideSheet(
+        post: post,
+        onSubmit: (route) => _sendRequest(post, route),
+      ),
+    );
+  }
+
+  Future<void> _sendRequest(Ride post, _PassengerRoute route) async {
     // Optimistic UI
     setState(
       () => _myRequests[post.id!] = RideMatch(
@@ -123,6 +155,13 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
       final match = await client.guest.requestRide(
         passengerUserId: _myUserId!,
         driverRideId: post.id!,
+        pickupLat: route.pickupLat,
+        pickupLng: route.pickupLng,
+        pickupAddress: route.pickupAddress,
+        dropLat: route.dropLat,
+        dropLng: route.dropLng,
+        dropAddress: route.dropAddress,
+        flexMinutes: post.flexMinutes,
       );
       if (mounted) setState(() => _myRequests[post.id!] = match);
     } catch (e) {
@@ -139,7 +178,7 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
   }
 
   void _onAccepted(RideMatch match, int driverRideId) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       // Show notification banner
       ScaffoldMessenger.of(context).showSnackBar(
@@ -162,6 +201,17 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
         ),
       );
 
+      // The passenger's own ride carries THEIR pickup/drop — fetch it so the
+      // fare split is computed from the passenger's real route.
+      Ride? myRide;
+      try {
+        myRide = await client.guest.getRequestRide(
+          passengerUserId: _myUserId!,
+          driverRideId: driverRideId,
+        );
+      } catch (_) {}
+      if (!mounted) return;
+
       // Navigate to fare split
       final post = _driverPosts.where((r) => r.id == driverRideId).firstOrNull;
       if (post != null) {
@@ -169,7 +219,9 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
           context,
           MaterialPageRoute(
             builder: (_) => FareSplitScreen(
-              myRide: post.copyWith(role: 'passenger', userId: _myUserId ?? 0),
+              myRide:
+                  myRide ??
+                  post.copyWith(role: 'passenger', userId: _myUserId ?? 0),
               partnerRide: post,
               partnerName: 'Driver',
             ),
@@ -177,6 +229,94 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
         );
       }
     });
+  }
+
+  /// Passenger rates the driver after a completed ride.
+  Future<void> _rateDriver(Ride post) async {
+    if (_myUserId == null || post.id == null) return;
+    var stars = 5;
+    final comment = TextEditingController();
+
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: const Color(0xFF1A2A3A),
+          title: const Text(
+            'Rate your driver',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (i) {
+                  return IconButton(
+                    icon: Icon(
+                      i < stars ? Icons.star : Icons.star_border,
+                      color: const Color(0xFFFFC107),
+                    ),
+                    onPressed: () => setDialogState(() => stars = i + 1),
+                  );
+                }),
+              ),
+              TextField(
+                controller: comment,
+                style: const TextStyle(color: Colors.white),
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  hintText: 'Optional comment',
+                  hintStyle: TextStyle(color: Colors.white38),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: Colors.white54),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF00C896),
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Submit'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final commentText = comment.text.trim();
+    comment.dispose();
+    if (submitted != true) return;
+
+    try {
+      await client.guest.rateDriver(
+        driverUserId: post.userId,
+        passengerUserId: _myUserId!,
+        stars: stars,
+        comment: commentText.isEmpty ? null : commentText,
+      );
+      _showSnack('Thanks! Your rating helps other commuters.');
+    } catch (e) {
+      _showSnack('Could not save rating: $e');
+    }
+  }
+
+  void _showSnack(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: const Color(0xFF1A2A3A),
+        duration: const Duration(seconds: 4),
+      ),
+    );
   }
 
   List<Ride> _demoPosts() => [
@@ -416,18 +556,36 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
           const SizedBox(height: 14),
 
           // Action / status
-          if (status == 'accepted')
+          if (status == 'accepted') ...[
             _statusBanner(
               color: const Color(0xFF00C896),
               icon: Icons.check_circle,
               text: '✓ Driver accepted — opening fare split…',
               spinner: false,
-            )
-          else if (status == 'pending')
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFFFC107),
+                ),
+                onPressed: () => _rateDriver(post),
+                icon: const Icon(Icons.star, size: 16),
+                label: const Text(
+                  'Rate driver',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+              ),
+            ),
+          ] else if (status == 'pending')
             _statusBanner(
               color: Colors.orange,
               icon: Icons.hourglass_top,
-              text: 'Waiting for driver to accept…',
+              text: (req?.overlapPercent ?? 0) > 0
+                  ? 'Waiting for driver to accept · '
+                        '${req!.overlapPercent.toStringAsFixed(0)}% route overlap'
+                  : 'Waiting for driver to accept…',
               spinner: true,
             )
           else if (status == 'rejected')
@@ -442,15 +600,17 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
               width: double.infinity,
               child: ElevatedButton.icon(
                 icon: const Icon(Icons.send, size: 16),
-                label: const Text('Request Ride'),
+                label: Text(post.id == null ? 'Demo Post' : 'Request Ride'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF4A90E2),
+                  backgroundColor: post.id == null
+                      ? Colors.white24
+                      : const Color(0xFF4A90E2),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                onPressed: () => _requestRide(post),
+                onPressed: post.id == null ? null : () => _requestRide(post),
               ),
             ),
         ],
@@ -529,18 +689,223 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
             ),
             const SizedBox(height: 16),
             const Text(
-              'No rides posted yet',
+              'No driver posts yet',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             const Text(
-              'Drivers will appear here as soon as they post.\nCheck back in a moment.',
+              'To test the full flow:\n\n'
+              '1. Open the app in another browser tab\n'
+              '2. Register with a different phone number\n'
+              '3. Tap Post a Ride and submit\n'
+              '4. Come back here — the post appears\n'
+              '5. Tap Request Ride',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white38, fontSize: 14),
+              style: TextStyle(
+                color: Colors.white38,
+                fontSize: 13,
+                height: 1.6,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The passenger's own route entered in the request sheet.
+class _PassengerRoute {
+  final double pickupLat, pickupLng, dropLat, dropLng;
+  final String pickupAddress, dropAddress;
+  const _PassengerRoute({
+    required this.pickupLat,
+    required this.pickupLng,
+    required this.pickupAddress,
+    required this.dropLat,
+    required this.dropLng,
+    required this.dropAddress,
+  });
+}
+
+/// Bottom sheet shown when a passenger taps Request Ride.
+///
+/// Collects the passenger's own pickup and drop (preset chips included),
+/// then hands the resolved coordinates back to the caller.
+class _RequestRideSheet extends StatefulWidget {
+  final Ride post;
+  final Future<void> Function(_PassengerRoute route) onSubmit;
+
+  const _RequestRideSheet({required this.post, required this.onSubmit});
+
+  @override
+  State<_RequestRideSheet> createState() => _RequestRideSheetState();
+}
+
+class _RequestRideSheetState extends State<_RequestRideSheet> {
+  late final TextEditingController _pickupController;
+  late final TextEditingController _dropController;
+  bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Prefill with the driver's stops — most passengers ride nearly the same
+    // route and just adjust one end.
+    _pickupController = TextEditingController(text: widget.post.pickupAddress);
+    _dropController = TextEditingController(text: widget.post.dropAddress);
+  }
+
+  @override
+  void dispose() {
+    _pickupController.dispose();
+    _dropController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_pickupController.text.trim().isEmpty ||
+        _dropController.text.trim().isEmpty) {
+      return;
+    }
+    setState(() => _sending = true);
+
+    final pickup = presetFor(
+      _pickupController.text,
+      fallback: PresetLocation(
+        widget.post.pickupAddress,
+        widget.post.pickupLat,
+        widget.post.pickupLng,
+      ),
+    );
+    final drop = presetFor(
+      _dropController.text,
+      fallback: PresetLocation(
+        widget.post.dropAddress,
+        widget.post.dropLat,
+        widget.post.dropLng,
+      ),
+    );
+
+    await widget.onSubmit(
+      _PassengerRoute(
+        pickupLat: pickup.lat,
+        pickupLng: pickup.lng,
+        pickupAddress: _pickupController.text.trim(),
+        dropLat: drop.lat,
+        dropLng: drop.lng,
+        dropAddress: _dropController.text.trim(),
+      ),
+    );
+    if (mounted) {
+      setState(() => _sending = false);
+      Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.route, color: Color(0xFF00C896)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Your pickup & drop',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 17,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Driver: ${widget.post.pickupAddress} → ${widget.post.dropAddress}',
+              style: const TextStyle(color: Colors.white38, fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'We use YOUR route to measure shared distance and split the fare fairly.',
+              style: const TextStyle(color: Colors.white54, fontSize: 12),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Pickup',
+              style: TextStyle(
+                color: Colors.white54,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            PresetLocationField(
+              controller: _pickupController,
+              hint: 'Where do you start?',
+              icon: Icons.location_on,
+              iconColor: const Color(0xFF00C896),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Drop',
+              style: TextStyle(
+                color: Colors.white54,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            PresetLocationField(
+              controller: _dropController,
+              hint: 'Where are you going?',
+              icon: Icons.flag,
+              iconColor: Colors.redAccent,
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF00C896),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: _sending ? null : _submit,
+                icon: _sending
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.send, size: 18),
+                label: Text(
+                  _sending ? 'Sending request…' : 'Send Request',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
             ),
           ],
         ),

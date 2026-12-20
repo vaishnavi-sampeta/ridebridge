@@ -1,12 +1,62 @@
 import 'package:flutter/material.dart';
+import '../client.dart';
+import '../utils/user_prefs.dart';
+import 'driver_waiting_screen.dart';
 import 'impact_screen.dart';
 import 'post_ride_screen.dart';
 import 'match_results_screen.dart';
 import 'profile_screen.dart';
 import 'rescue_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  String? _userName;
+
+  @override
+  void initState() {
+    super.initState();
+    UserPrefs.getUserName().then((n) {
+      if (mounted) setState(() => _userName = n);
+    });
+  }
+
+  /// If the user already has an active searching driver ride, go straight to
+  /// the Driver Waiting screen so they can see incoming requests.
+  /// Otherwise open the Post Ride form.
+  Future<void> _openPostRide() async {
+    final userId = await UserPrefs.getUserId();
+    if (userId == null || !mounted) return;
+
+    try {
+      final ride = await client.guest.getMyRideStatus(userId);
+      final active =
+          ride != null &&
+          ride.role == 'driver' &&
+          (ride.status == 'searching' || ride.status == 'matched');
+      if (active) {
+        if (!mounted) return;
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => DriverWaitingScreen(postedRide: ride),
+          ),
+        );
+        return;
+      }
+    } catch (_) {}
+
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const PostRideScreen()),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -126,10 +176,7 @@ class HomeScreen extends StatelessWidget {
               title: 'Post a Ride',
               subtitle: 'Share your pickup, drop & time',
               color: const Color(0xFF00C896),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const PostRideScreen()),
-              ),
+              onTap: _openPostRide,
             ),
             const SizedBox(height: 16),
 

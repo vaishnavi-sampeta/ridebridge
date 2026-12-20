@@ -1,7 +1,12 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:ridebridge_client/ridebridge_client.dart';
+
 import '../client.dart';
 import '../utils/geo.dart';
 import '../utils/user_prefs.dart';
+import '../widgets/preset_location_field.dart';
+import 'driver_registration_screen.dart';
 import 'driver_waiting_screen.dart';
 
 class PostRideScreen extends StatefulWidget {
@@ -19,7 +24,7 @@ class _PostRideScreenState extends State<PostRideScreen> {
   String _rideType = 'car';
   int _availableSeats = 2;
   DateTime _departureTime = DateTime.now().add(const Duration(hours: 1));
-  int _flexMinutes = 15;
+  int _flexMinutes = 30;
   bool _isRecurring = false;
   bool _autoPost = false; // Feature 7: auto-post toggle
   final Map<String, bool> _days = {
@@ -69,23 +74,21 @@ class _PostRideScreenState extends State<PostRideScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _SectionLabel('Pickup Location'),
-              _PresetDropdown(
+              PresetLocationField(
                 controller: _pickupController,
                 hint: 'Select or type pickup',
                 icon: Icons.location_on,
                 iconColor: const Color(0xFF00C896),
-                presets: _presetLocations,
                 validator: (v) => v!.isEmpty ? 'Enter pickup' : null,
               ),
               const SizedBox(height: 16),
 
               _SectionLabel('Drop Location'),
-              _PresetDropdown(
+              PresetLocationField(
                 controller: _dropController,
                 hint: 'Select or type drop',
                 icon: Icons.location_on,
                 iconColor: Colors.redAccent,
-                presets: _presetLocations,
                 validator: (v) => v!.isEmpty ? 'Enter drop' : null,
               ),
               const SizedBox(height: 20),
@@ -337,6 +340,34 @@ class _PostRideScreenState extends State<PostRideScreen> {
         return;
       }
 
+      // Client-side mirror of the server gate: only verified drivers may
+      // publish rides. The server enforces the same rule regardless.
+      DriverProfile? profile;
+      try {
+        profile = await client.guest.getMyDriverProfile(userId);
+      } catch (_) {}
+      if (profile == null || !profile.verified) {
+        setState(() => _isLoading = false);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Driver verification required: complete your licence and '
+              'vehicle details, then verify them to post rides.',
+            ),
+            backgroundColor: Color(0xFF1A2A3A),
+            duration: Duration(seconds: 5),
+          ),
+        );
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const DriverRegistrationScreen(),
+          ),
+        );
+        return;
+      }
+
       final pickup = presetFor(
         _pickupController.text,
         fallback: _fallbackPickup,
@@ -376,12 +407,21 @@ class _PostRideScreenState extends State<PostRideScreen> {
     } catch (e) {
       setState(() => _isLoading = false);
       if (mounted) {
+        final message = e.toString();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Could not post ride: $e'),
             backgroundColor: const Color(0xFF1A2A3A),
           ),
         );
+        if (message.contains('verification')) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const DriverRegistrationScreen(),
+            ),
+          );
+        }
       }
     }
   }
@@ -502,104 +542,6 @@ class _RideTypeChip extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-// Feature 8: Preset locations dropdown
-class _PresetDropdown extends StatefulWidget {
-  final TextEditingController controller;
-  final String hint;
-  final IconData icon;
-  final Color iconColor;
-  final List<PresetLocation> presets;
-  final String? Function(String?) validator;
-
-  const _PresetDropdown({
-    required this.controller,
-    required this.hint,
-    required this.icon,
-    required this.iconColor,
-    required this.presets,
-    required this.validator,
-  });
-
-  @override
-  State<_PresetDropdown> createState() => _PresetDropdownState();
-}
-
-class _PresetDropdownState extends State<_PresetDropdown> {
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TextFormField(
-          controller: widget.controller,
-          style: const TextStyle(color: Colors.white),
-          validator: widget.validator,
-          decoration: InputDecoration(
-            hintText: widget.hint,
-            hintStyle: const TextStyle(color: Colors.white38),
-            prefixIcon: Icon(widget.icon, color: widget.iconColor),
-            filled: true,
-            fillColor: const Color(0xFF1A2A3A),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: Color(0xFF00C896),
-                width: 1.5,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          '🚇 marks metro stations — dropping at the same station pools last-mile rides',
-          style: TextStyle(color: Colors.white38, fontSize: 11),
-        ),
-        const SizedBox(height: 6),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: widget.presets.map((loc) {
-              final selected = widget.controller.text == loc.name;
-              return GestureDetector(
-                onTap: () {
-                  setState(() => widget.controller.text = loc.name);
-                },
-                child: Container(
-                  margin: const EdgeInsets.only(right: 8),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? widget.iconColor.withOpacity(0.2)
-                        : const Color(0xFF1A2A3A),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: selected ? widget.iconColor : Colors.transparent,
-                    ),
-                  ),
-                  child: Text(
-                    loc.isMetro ? '🚇 ${loc.name}' : loc.name,
-                    style: TextStyle(
-                      color: selected ? widget.iconColor : Colors.white54,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-      ],
     );
   }
 }

@@ -5,6 +5,9 @@ fields:
   name:               String
   phone:              String
   email:              String?
+  emergencyContact:   String?
+  photoUrl:           String?
+  collegeCompanyId:   String?
   upiId:              String?
   role:               String?         # 'driver' | 'passenger'
   reliabilityScore:   double

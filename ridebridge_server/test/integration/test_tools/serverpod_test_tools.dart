@@ -26,6 +26,8 @@ import 'package:ridebridge_server/src/generated/rides/rescue_result.dart'
 import 'package:ridebridge_server/src/generated/rides/ride.dart' as _iz8nzpkg;
 import 'package:ridebridge_server/src/generated/rides/ride_match.dart'
     as _iueakzxx;
+import 'package:ridebridge_server/src/generated/rides/ride_rating.dart'
+    as _i6f9k4hu;
 import 'package:ridebridge_server/src/generated/rides/ride_user.dart'
     as _i1p9evvd;
 import 'package:serverpod/serverpod.dart' as _is;
@@ -1565,10 +1567,48 @@ class _GuestEndpoint {
     });
   }
 
+  _ida.Future<_iz8nzpkg.Ride?> getRideById(
+    _ist.TestSessionBuilder sessionBuilder,
+    int rideId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'guest',
+            method: 'getRideById',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'guest',
+          methodName: 'getRideById',
+          parameters: _ist.testObjectToJson({'rideId': rideId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iz8nzpkg.Ride?>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _ida.Future<_iueakzxx.RideMatch> requestRide(
     _ist.TestSessionBuilder sessionBuilder, {
     required int passengerUserId,
     required int driverRideId,
+    required double pickupLat,
+    required double pickupLng,
+    required String pickupAddress,
+    required double dropLat,
+    required double dropLng,
+    required String dropAddress,
+    int? flexMinutes,
   }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -1584,6 +1624,13 @@ class _GuestEndpoint {
           parameters: _ist.testObjectToJson({
             'passengerUserId': passengerUserId,
             'driverRideId': driverRideId,
+            'pickupLat': pickupLat,
+            'pickupLng': pickupLng,
+            'pickupAddress': pickupAddress,
+            'dropLat': dropLat,
+            'dropLng': dropLng,
+            'dropAddress': dropAddress,
+            'flexMinutes': flexMinutes,
           }),
           serializationManager: _serializationManager,
         );
@@ -1659,6 +1706,41 @@ class _GuestEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_iueakzxx.RideMatch?>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iz8nzpkg.Ride?> getRequestRide(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required int passengerUserId,
+    required int driverRideId,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'guest',
+            method: 'getRequestRide',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'guest',
+          methodName: 'getRequestRide',
+          parameters: _ist.testObjectToJson({
+            'passengerUserId': passengerUserId,
+            'driverRideId': driverRideId,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iz8nzpkg.Ride?>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1752,6 +1834,294 @@ class _GuestEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_i1p9evvd.RideUser?>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_i1p9evvd.RideUser> ensureUserByPhone(
+    _ist.TestSessionBuilder sessionBuilder,
+    String phone,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'guest',
+            method: 'ensureUserByPhone',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'guest',
+          methodName: 'ensureUserByPhone',
+          parameters: _ist.testObjectToJson({'phone': phone}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i1p9evvd.RideUser>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_i1p9evvd.RideUser> saveProfile(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required int userId,
+    String? name,
+    String? email,
+    String? emergencyContact,
+    String? photoUrl,
+    String? collegeCompanyId,
+    String? upiId,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'guest',
+            method: 'saveProfile',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'guest',
+          methodName: 'saveProfile',
+          parameters: _ist.testObjectToJson({
+            'userId': userId,
+            'name': name,
+            'email': email,
+            'emergencyContact': emergencyContact,
+            'photoUrl': photoUrl,
+            'collegeCompanyId': collegeCompanyId,
+            'upiId': upiId,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i1p9evvd.RideUser>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_i1p9evvd.RideUser> saveRole(
+    _ist.TestSessionBuilder sessionBuilder,
+    int userId,
+    String role,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'guest',
+            method: 'saveRole',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'guest',
+          methodName: 'saveRole',
+          parameters: _ist.testObjectToJson({
+            'userId': userId,
+            'role': role,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i1p9evvd.RideUser>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iefn4dp9.DriverProfile> saveDriverProfile(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required int userId,
+    required String licenceNumber,
+    String? licencePhoto,
+    String? rcNumber,
+    required String vehicleModel,
+    required String vehicleNumber,
+    required int seatsAvailable,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'guest',
+            method: 'saveDriverProfile',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'guest',
+          methodName: 'saveDriverProfile',
+          parameters: _ist.testObjectToJson({
+            'userId': userId,
+            'licenceNumber': licenceNumber,
+            'licencePhoto': licencePhoto,
+            'rcNumber': rcNumber,
+            'vehicleModel': vehicleModel,
+            'vehicleNumber': vehicleNumber,
+            'seatsAvailable': seatsAvailable,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iefn4dp9.DriverProfile>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iefn4dp9.DriverProfile?> getMyDriverProfile(
+    _ist.TestSessionBuilder sessionBuilder,
+    int userId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'guest',
+            method: 'getMyDriverProfile',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'guest',
+          methodName: 'getMyDriverProfile',
+          parameters: _ist.testObjectToJson({'userId': userId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iefn4dp9.DriverProfile?>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iefn4dp9.DriverProfile> verifyDriverProfile(
+    _ist.TestSessionBuilder sessionBuilder,
+    int userId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'guest',
+            method: 'verifyDriverProfile',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'guest',
+          methodName: 'verifyDriverProfile',
+          parameters: _ist.testObjectToJson({'userId': userId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iefn4dp9.DriverProfile>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_i6f9k4hu.RideRating> rateDriver(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required int driverUserId,
+    required int passengerUserId,
+    required int stars,
+    String? comment,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'guest',
+            method: 'rateDriver',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'guest',
+          methodName: 'rateDriver',
+          parameters: _ist.testObjectToJson({
+            'driverUserId': driverUserId,
+            'passengerUserId': passengerUserId,
+            'stars': stars,
+            'comment': comment,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i6f9k4hu.RideRating>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_i6f9k4hu.RideRating>> getDriverRatings(
+    _ist.TestSessionBuilder sessionBuilder,
+    int driverUserId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'guest',
+            method: 'getDriverRatings',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'guest',
+          methodName: 'getDriverRatings',
+          parameters: _ist.testObjectToJson({'driverUserId': driverUserId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_i6f9k4hu.RideRating>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2534,6 +2904,7 @@ class _UserEndpoint {
     _ist.TestSessionBuilder sessionBuilder, {
     required String licenceNumber,
     String? licencePhoto,
+    String? rcNumber,
     required String vehicleModel,
     required String vehicleNumber,
     required int seatsAvailable,
@@ -2552,6 +2923,7 @@ class _UserEndpoint {
           parameters: _ist.testObjectToJson({
             'licenceNumber': licenceNumber,
             'licencePhoto': licencePhoto,
+            'rcNumber': rcNumber,
             'vehicleModel': vehicleModel,
             'vehicleNumber': vehicleNumber,
             'seatsAvailable': seatsAvailable,

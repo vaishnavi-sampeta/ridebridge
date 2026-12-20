@@ -4,7 +4,10 @@ fields:
   authUserId: String
   licenceNumber: String
   licencePhoto: String?
+  rcNumber: String?
   vehicleModel: String
   vehicleNumber: String
   seatsAvailable: int
+  verified: bool
+  verifiedAt: DateTime?
   createdAt: DateTime

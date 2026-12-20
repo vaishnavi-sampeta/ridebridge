@@ -41,12 +41,22 @@ guest:
   - postRideAsUser:
   - getDriverPosts:
   - getMyRideStatus:
+  - getRideById:
   - requestRide:
   - getPendingRequestsForDriver:
   - getRequestStatus:
+  - getRequestRide:
   - acceptRequest:
   - rejectRequest:
   - getUserById:
+  - ensureUserByPhone:
+  - saveProfile:
+  - saveRole:
+  - saveDriverProfile:
+  - getMyDriverProfile:
+  - verifyDriverProfile:
+  - rateDriver:
+  - getDriverRatings:
 impact:
   - getMyImpact:
 match:

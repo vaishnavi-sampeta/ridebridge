@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../client.dart';
 import '../utils/user_prefs.dart';
-import 'home_screen.dart';
+import 'role_selection_screen.dart';
 
 /// Shown once on the very first app open.
 ///
@@ -30,6 +30,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
+  /// Fill in fake details so demo testers can skip typing.
+  void _fillDemo(String who) {
+    setState(() {
+      if (who == 'driver') {
+        _nameCtrl.text = 'Arjun Reddy';
+        _phoneCtrl.text = '9876543210';
+      } else {
+        _nameCtrl.text = 'Priya Sharma';
+        _phoneCtrl.text = '9123456780';
+      }
+      _error = null;
+    });
+  }
+
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() {
@@ -49,7 +63,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        MaterialPageRoute(
+          builder: (_) => const RoleSelectionScreen(firstTime: true),
+        ),
       );
     } catch (e) {
       setState(() {
@@ -114,7 +130,42 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   'Enter your name and phone to get started.\nNo password needed.',
                   style: TextStyle(color: Colors.white54, fontSize: 15),
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 24),
+
+                // ── Demo fill ──────────────────────────────────────────────
+                const Text(
+                  'DEMO — tap to fill instantly',
+                  style: TextStyle(
+                    color: Colors.white38,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _DemoChip(
+                        icon: Icons.drive_eta,
+                        label: 'Arjun  (driver)',
+                        color: const Color(0xFF00C896),
+                        onTap: () => _fillDemo('driver'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _DemoChip(
+                        icon: Icons.person,
+                        label: 'Priya  (passenger)',
+                        color: const Color(0xFF4A90E2),
+                        onTap: () => _fillDemo('passenger'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 28),
+                // ──────────────────────────────────────────────────────────
 
                 // Name field
                 _Label('Your Name'),
@@ -262,9 +313,57 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
+class _DemoChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _DemoChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: 0.5)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: color, size: 16),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Label extends StatelessWidget {
   final String text;
   const _Label(this.text);
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),

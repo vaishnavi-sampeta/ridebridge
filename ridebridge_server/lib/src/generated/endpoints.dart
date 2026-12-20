@@ -1084,6 +1084,25 @@ class Endpoints extends _is.EndpointDispatch {
                     params['userId'],
                   ),
         ),
+        'getRideById': _is.MethodConnector(
+          name: 'getRideById',
+          params: {
+            'rideId': _is.ParameterDescription(
+              name: 'rideId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['guest'] as _i529aeu8.GuestEndpoint).getRideById(
+                    session,
+                    params['rideId'],
+                  ),
+        ),
         'requestRide': _is.MethodConnector(
           name: 'requestRide',
           params: {
@@ -1097,6 +1116,41 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<int>(),
               nullable: false,
             ),
+            'pickupLat': _is.ParameterDescription(
+              name: 'pickupLat',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'pickupLng': _is.ParameterDescription(
+              name: 'pickupLng',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'pickupAddress': _is.ParameterDescription(
+              name: 'pickupAddress',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'dropLat': _is.ParameterDescription(
+              name: 'dropLat',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'dropLng': _is.ParameterDescription(
+              name: 'dropLng',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'dropAddress': _is.ParameterDescription(
+              name: 'dropAddress',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'flexMinutes': _is.ParameterDescription(
+              name: 'flexMinutes',
+              type: _is.getType<int?>(),
+              nullable: true,
+            ),
           },
           call:
               (
@@ -1107,6 +1161,13 @@ class Endpoints extends _is.EndpointDispatch {
                     session,
                     passengerUserId: params['passengerUserId'],
                     driverRideId: params['driverRideId'],
+                    pickupLat: params['pickupLat'],
+                    pickupLng: params['pickupLng'],
+                    pickupAddress: params['pickupAddress'],
+                    dropLat: params['dropLat'],
+                    dropLng: params['dropLng'],
+                    dropAddress: params['dropAddress'],
+                    flexMinutes: params['flexMinutes'],
                   ),
         ),
         'getPendingRequestsForDriver': _is.MethodConnector(
@@ -1148,6 +1209,31 @@ class Endpoints extends _is.EndpointDispatch {
                 Map<String, dynamic> params,
               ) async => (endpoints['guest'] as _i529aeu8.GuestEndpoint)
                   .getRequestStatus(
+                    session,
+                    passengerUserId: params['passengerUserId'],
+                    driverRideId: params['driverRideId'],
+                  ),
+        ),
+        'getRequestRide': _is.MethodConnector(
+          name: 'getRequestRide',
+          params: {
+            'passengerUserId': _is.ParameterDescription(
+              name: 'passengerUserId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'driverRideId': _is.ParameterDescription(
+              name: 'driverRideId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['guest'] as _i529aeu8.GuestEndpoint)
+                  .getRequestRide(
                     session,
                     passengerUserId: params['passengerUserId'],
                     driverRideId: params['driverRideId'],
@@ -1208,6 +1294,254 @@ class Endpoints extends _is.EndpointDispatch {
                   (endpoints['guest'] as _i529aeu8.GuestEndpoint).getUserById(
                     session,
                     params['userId'],
+                  ),
+        ),
+        'ensureUserByPhone': _is.MethodConnector(
+          name: 'ensureUserByPhone',
+          params: {
+            'phone': _is.ParameterDescription(
+              name: 'phone',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['guest'] as _i529aeu8.GuestEndpoint)
+                  .ensureUserByPhone(
+                    session,
+                    params['phone'],
+                  ),
+        ),
+        'saveProfile': _is.MethodConnector(
+          name: 'saveProfile',
+          params: {
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'name': _is.ParameterDescription(
+              name: 'name',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+            'email': _is.ParameterDescription(
+              name: 'email',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+            'emergencyContact': _is.ParameterDescription(
+              name: 'emergencyContact',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+            'photoUrl': _is.ParameterDescription(
+              name: 'photoUrl',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+            'collegeCompanyId': _is.ParameterDescription(
+              name: 'collegeCompanyId',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+            'upiId': _is.ParameterDescription(
+              name: 'upiId',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['guest'] as _i529aeu8.GuestEndpoint).saveProfile(
+                    session,
+                    userId: params['userId'],
+                    name: params['name'],
+                    email: params['email'],
+                    emergencyContact: params['emergencyContact'],
+                    photoUrl: params['photoUrl'],
+                    collegeCompanyId: params['collegeCompanyId'],
+                    upiId: params['upiId'],
+                  ),
+        ),
+        'saveRole': _is.MethodConnector(
+          name: 'saveRole',
+          params: {
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'role': _is.ParameterDescription(
+              name: 'role',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['guest'] as _i529aeu8.GuestEndpoint).saveRole(
+                    session,
+                    params['userId'],
+                    params['role'],
+                  ),
+        ),
+        'saveDriverProfile': _is.MethodConnector(
+          name: 'saveDriverProfile',
+          params: {
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'licenceNumber': _is.ParameterDescription(
+              name: 'licenceNumber',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'licencePhoto': _is.ParameterDescription(
+              name: 'licencePhoto',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+            'rcNumber': _is.ParameterDescription(
+              name: 'rcNumber',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+            'vehicleModel': _is.ParameterDescription(
+              name: 'vehicleModel',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'vehicleNumber': _is.ParameterDescription(
+              name: 'vehicleNumber',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'seatsAvailable': _is.ParameterDescription(
+              name: 'seatsAvailable',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['guest'] as _i529aeu8.GuestEndpoint)
+                  .saveDriverProfile(
+                    session,
+                    userId: params['userId'],
+                    licenceNumber: params['licenceNumber'],
+                    licencePhoto: params['licencePhoto'],
+                    rcNumber: params['rcNumber'],
+                    vehicleModel: params['vehicleModel'],
+                    vehicleNumber: params['vehicleNumber'],
+                    seatsAvailable: params['seatsAvailable'],
+                  ),
+        ),
+        'getMyDriverProfile': _is.MethodConnector(
+          name: 'getMyDriverProfile',
+          params: {
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['guest'] as _i529aeu8.GuestEndpoint)
+                  .getMyDriverProfile(
+                    session,
+                    params['userId'],
+                  ),
+        ),
+        'verifyDriverProfile': _is.MethodConnector(
+          name: 'verifyDriverProfile',
+          params: {
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['guest'] as _i529aeu8.GuestEndpoint)
+                  .verifyDriverProfile(
+                    session,
+                    params['userId'],
+                  ),
+        ),
+        'rateDriver': _is.MethodConnector(
+          name: 'rateDriver',
+          params: {
+            'driverUserId': _is.ParameterDescription(
+              name: 'driverUserId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'passengerUserId': _is.ParameterDescription(
+              name: 'passengerUserId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'stars': _is.ParameterDescription(
+              name: 'stars',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'comment': _is.ParameterDescription(
+              name: 'comment',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['guest'] as _i529aeu8.GuestEndpoint).rateDriver(
+                    session,
+                    driverUserId: params['driverUserId'],
+                    passengerUserId: params['passengerUserId'],
+                    stars: params['stars'],
+                    comment: params['comment'],
+                  ),
+        ),
+        'getDriverRatings': _is.MethodConnector(
+          name: 'getDriverRatings',
+          params: {
+            'driverUserId': _is.ParameterDescription(
+              name: 'driverUserId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['guest'] as _i529aeu8.GuestEndpoint)
+                  .getDriverRatings(
+                    session,
+                    params['driverUserId'],
                   ),
         ),
       },
@@ -1713,6 +2047,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<String?>(),
               nullable: true,
             ),
+            'rcNumber': _is.ParameterDescription(
+              name: 'rcNumber',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
             'vehicleModel': _is.ParameterDescription(
               name: 'vehicleModel',
               type: _is.getType<String>(),
@@ -1738,6 +2077,7 @@ class Endpoints extends _is.EndpointDispatch {
                     session,
                     licenceNumber: params['licenceNumber'],
                     licencePhoto: params['licencePhoto'],
+                    rcNumber: params['rcNumber'],
                     vehicleModel: params['vehicleModel'],
                     vehicleNumber: params['vehicleNumber'],
                     seatsAvailable: params['seatsAvailable'],

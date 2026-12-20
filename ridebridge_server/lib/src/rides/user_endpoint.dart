@@ -55,14 +55,16 @@ class UserEndpoint extends Endpoint {
     return updated;
   }
 
-  /// Saves the driver onboarding details (licence, vehicle, seats).
+  /// Saves the driver document details (licence, RC, vehicle, seats).
   ///
-  /// Creates the driver profile the first time and updates it afterwards.
-  /// Choosing to save driver details also marks the user as a driver.
+  /// Editing licence, RC or vehicle details resets verification, since the
+  /// changed documents must be checked again; a seats-only edit keeps it.
+  /// Saving driver details also marks the user as a driver.
   Future<DriverProfile?> saveDriverProfile(
     Session session, {
     required String licenceNumber,
     String? licencePhoto,
+    String? rcNumber,
     required String vehicleModel,
     required String vehicleNumber,
     required int seatsAvailable,
@@ -78,66 +80,83 @@ class UserEndpoint extends Endpoint {
       throw ArgumentError('Please fill in valid driver details.');
     }
 
+    final user = await _findMyUser(session, authUserId);
+    final key = user == null ? authUserId : (user.authUserId ?? authUserId);
+
     final existing = await DriverProfile.db.find(
       session,
-      where: (d) => d.authUserId.equals(authUserId),
+      where: (d) => d.authUserId.equals(key),
       limit: 1,
     );
 
     final photo = (licencePhoto == null || licencePhoto.isEmpty)
         ? existing.firstOrNull?.licencePhoto
         : licencePhoto;
+    final rc = rcNumber?.trim();
 
     final DriverProfile saved;
     if (existing.isNotEmpty) {
-      final updated = existing.first.copyWith(
+      final row = existing.first;
+      final documentsChanged =
+          row.licenceNumber != licenceNumber.trim() ||
+          row.rcNumber != rc ||
+          row.vehicleModel != vehicleModel.trim() ||
+          row.vehicleNumber != vehicleNumber.trim().toUpperCase();
+      saved = row.copyWith(
         licenceNumber: licenceNumber.trim(),
         licencePhoto: photo,
+        rcNumber: rc,
         vehicleModel: vehicleModel.trim(),
         vehicleNumber: vehicleNumber.trim().toUpperCase(),
         seatsAvailable: seatsAvailable,
+        verified: documentsChanged ? false : row.verified,
+        verifiedAt: documentsChanged ? null : row.verifiedAt,
       );
-      await DriverProfile.db.updateRow(session, updated);
-      saved = updated;
+      await DriverProfile.db.updateRow(session, saved);
     } else {
       saved = DriverProfile(
-        authUserId: authUserId,
+        authUserId: key,
         licenceNumber: licenceNumber.trim(),
         licencePhoto: photo,
+        rcNumber: rc,
         vehicleModel: vehicleModel.trim(),
         vehicleNumber: vehicleNumber.trim().toUpperCase(),
         seatsAvailable: seatsAvailable,
+        verified: false,
+        verifiedAt: null,
         createdAt: DateTime.now(),
       );
       await DriverProfile.db.insertRow(session, saved);
     }
 
-    final user = await _findMyUser(session, authUserId);
     if (user != null && user.role != 'driver') {
-      await RideUser.db.updateRow(
-        session,
-        user.copyWith(role: 'driver'),
-      );
+      await RideUser.db.updateRow(session, user.copyWith(role: 'driver'));
     }
 
     return saved;
   }
 
   /// The signed-in user's saved driver details, or null if they have none.
+  /// Returned only for the caller's own account; licence and RC details are
+  /// never exposed to other riders.
   Future<DriverProfile?> getMyDriverProfile(Session session) async {
     final authUserId = _authenticatedUserId(session);
     if (authUserId == null) return null;
 
+    final user = await _findMyUser(session, authUserId);
+    final key = user == null ? authUserId : (user.authUserId ?? authUserId);
+
     final results = await DriverProfile.db.find(
       session,
-      where: (d) => d.authUserId.equals(authUserId),
+      where: (d) => d.authUserId.equals(key),
       limit: 1,
     );
     return results.isEmpty ? null : results.first;
   }
 
   /// Profiles of the given users, used to show partner names, UPI ids and
-  /// reliability scores on the match results screen.
+  /// reliability scores on the match results screen. RideUser rows carry no
+  /// driver documents, so this list is safe to expose.
   Future<List<RideUser>> getProfilesByIds(
     Session session,
     List<int> userIds,

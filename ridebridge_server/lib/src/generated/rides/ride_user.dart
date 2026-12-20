@@ -21,6 +21,9 @@ abstract class RideUser
     required this.name,
     required this.phone,
     this.email,
+    this.emergencyContact,
+    this.photoUrl,
+    this.collegeCompanyId,
     this.upiId,
     this.role,
     required this.reliabilityScore,
@@ -34,6 +37,9 @@ abstract class RideUser
     required String name,
     required String phone,
     String? email,
+    String? emergencyContact,
+    String? photoUrl,
+    String? collegeCompanyId,
     String? upiId,
     String? role,
     required double reliabilityScore,
@@ -48,6 +54,9 @@ abstract class RideUser
       name: jsonSerialization['name'] as String,
       phone: jsonSerialization['phone'] as String,
       email: jsonSerialization['email'] as String?,
+      emergencyContact: jsonSerialization['emergencyContact'] as String?,
+      photoUrl: jsonSerialization['photoUrl'] as String?,
+      collegeCompanyId: jsonSerialization['collegeCompanyId'] as String?,
       upiId: jsonSerialization['upiId'] as String?,
       role: jsonSerialization['role'] as String?,
       reliabilityScore: (jsonSerialization['reliabilityScore'] as num)
@@ -74,6 +83,12 @@ abstract class RideUser
 
   String? email;
 
+  String? emergencyContact;
+
+  String? photoUrl;
+
+  String? collegeCompanyId;
+
   String? upiId;
 
   String? role;
@@ -96,6 +111,9 @@ abstract class RideUser
     String? name,
     String? phone,
     String? email,
+    String? emergencyContact,
+    String? photoUrl,
+    String? collegeCompanyId,
     String? upiId,
     String? role,
     double? reliabilityScore,
@@ -111,6 +129,9 @@ abstract class RideUser
       'name': name,
       'phone': phone,
       if (email != null) 'email': email,
+      if (emergencyContact != null) 'emergencyContact': emergencyContact,
+      if (photoUrl != null) 'photoUrl': photoUrl,
+      if (collegeCompanyId != null) 'collegeCompanyId': collegeCompanyId,
       if (upiId != null) 'upiId': upiId,
       if (role != null) 'role': role,
       'reliabilityScore': reliabilityScore,
@@ -128,6 +149,9 @@ abstract class RideUser
       'name': name,
       'phone': phone,
       if (email != null) 'email': email,
+      if (emergencyContact != null) 'emergencyContact': emergencyContact,
+      if (photoUrl != null) 'photoUrl': photoUrl,
+      if (collegeCompanyId != null) 'collegeCompanyId': collegeCompanyId,
       if (upiId != null) 'upiId': upiId,
       if (role != null) 'role': role,
       'reliabilityScore': reliabilityScore,
@@ -173,6 +197,9 @@ class _RideUserImpl extends RideUser {
     required String name,
     required String phone,
     String? email,
+    String? emergencyContact,
+    String? photoUrl,
+    String? collegeCompanyId,
     String? upiId,
     String? role,
     required double reliabilityScore,
@@ -184,6 +211,9 @@ class _RideUserImpl extends RideUser {
          name: name,
          phone: phone,
          email: email,
+         emergencyContact: emergencyContact,
+         photoUrl: photoUrl,
+         collegeCompanyId: collegeCompanyId,
          upiId: upiId,
          role: role,
          reliabilityScore: reliabilityScore,
@@ -201,6 +231,9 @@ class _RideUserImpl extends RideUser {
     String? name,
     String? phone,
     Object? email = _Undefined,
+    Object? emergencyContact = _Undefined,
+    Object? photoUrl = _Undefined,
+    Object? collegeCompanyId = _Undefined,
     Object? upiId = _Undefined,
     Object? role = _Undefined,
     double? reliabilityScore,
@@ -213,6 +246,13 @@ class _RideUserImpl extends RideUser {
       name: name ?? this.name,
       phone: phone ?? this.phone,
       email: email is String? ? email : this.email,
+      emergencyContact: emergencyContact is String?
+          ? emergencyContact
+          : this.emergencyContact,
+      photoUrl: photoUrl is String? ? photoUrl : this.photoUrl,
+      collegeCompanyId: collegeCompanyId is String?
+          ? collegeCompanyId
+          : this.collegeCompanyId,
       upiId: upiId is String? ? upiId : this.upiId,
       role: role is String? ? role : this.role,
       reliabilityScore: reliabilityScore ?? this.reliabilityScore,
@@ -244,6 +284,23 @@ class RideUserUpdateTable extends _is.UpdateTable<RideUserTable> {
     table.email,
     value,
   );
+
+  _is.ColumnValue<String, String> emergencyContact(String? value) =>
+      _is.ColumnValue(
+        table.emergencyContact,
+        value,
+      );
+
+  _is.ColumnValue<String, String> photoUrl(String? value) => _is.ColumnValue(
+    table.photoUrl,
+    value,
+  );
+
+  _is.ColumnValue<String, String> collegeCompanyId(String? value) =>
+      _is.ColumnValue(
+        table.collegeCompanyId,
+        value,
+      );
 
   _is.ColumnValue<String, String> upiId(String? value) => _is.ColumnValue(
     table.upiId,
@@ -292,6 +349,18 @@ class RideUserTable extends _is.Table<int?> {
       'email',
       this,
     );
+    emergencyContact = _is.ColumnString(
+      'emergencyContact',
+      this,
+    );
+    photoUrl = _is.ColumnString(
+      'photoUrl',
+      this,
+    );
+    collegeCompanyId = _is.ColumnString(
+      'collegeCompanyId',
+      this,
+    );
     upiId = _is.ColumnString(
       'upiId',
       this,
@@ -324,6 +393,12 @@ class RideUserTable extends _is.Table<int?> {
 
   late final _is.ColumnString email;
 
+  late final _is.ColumnString emergencyContact;
+
+  late final _is.ColumnString photoUrl;
+
+  late final _is.ColumnString collegeCompanyId;
+
   late final _is.ColumnString upiId;
 
   late final _is.ColumnString role;
@@ -341,6 +416,9 @@ class RideUserTable extends _is.Table<int?> {
     name,
     phone,
     email,
+    emergencyContact,
+    photoUrl,
+    collegeCompanyId,
     upiId,
     role,
     reliabilityScore,

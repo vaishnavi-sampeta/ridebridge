@@ -28,6 +28,10 @@ class _DriverWaitingScreenState extends State<DriverWaitingScreen> {
   int? _myUserId;
   bool _rideActive = true;
 
+  // rideBId → passenger ride, userId → profile, fetched once and reused
+  final Map<int, Ride> _rideCache = {};
+  final Map<int, RideUser> _userCache = {};
+
   @override
   void initState() {
     super.initState();
@@ -52,11 +56,14 @@ class _DriverWaitingScreenState extends State<DriverWaitingScreen> {
       final matches = await client.guest.getPendingRequestsForDriver(
         _myUserId!,
       );
+      await _hydratePassengerInfo(matches);
       // Check if the ride is still active.
       final ride = await client.guest.getMyRideStatus(_myUserId!);
       if (mounted) {
         setState(() {
-          _rideActive = ride != null && ride.status == 'searching';
+          _rideActive =
+              ride != null &&
+              (ride.status == 'searching' || ride.status == 'matched');
           _requests = matches
               .map((m) => _RequestRow(match: m, state: _RequestState.pending))
               .toList();
@@ -67,15 +74,43 @@ class _DriverWaitingScreenState extends State<DriverWaitingScreen> {
     }
   }
 
+  /// Resolve the passenger ride and profile behind each pending request so
+  /// the driver sees a name and route, not an opaque ride id.
+  Future<void> _hydratePassengerInfo(List<RideMatch> matches) async {
+    for (final match in matches) {
+      final rideId = match.rideBId;
+      if (!_rideCache.containsKey(rideId)) {
+        try {
+          final ride = await client.guest.getRideById(rideId);
+          if (ride != null) {
+            _rideCache[rideId] = ride;
+            if (!_userCache.containsKey(ride.userId)) {
+              try {
+                final user = await client.guest.getUserById(ride.userId);
+                if (user != null) _userCache[ride.userId] = user;
+              } catch (_) {}
+            }
+          }
+        } catch (_) {}
+      }
+    }
+  }
+
   Future<void> _accept(_RequestRow row) async {
     setState(() => row.state = _RequestState.accepting);
     try {
       final updated = await client.guest.acceptRequest(row.match.id!);
 
-      // Fetch the passenger's name
-      Ride? passengerRide;
+      // Fetch the passenger's ride and profile for the fare split screen.
+      Ride? passengerRide = _rideCache[row.match.rideBId];
+      String partnerName = 'Passenger';
       try {
-        passengerRide = await _fetchRide(updated.rideBId);
+        passengerRide ??= await client.guest.getRideById(row.match.rideBId);
+        if (passengerRide != null) {
+          _rideCache[row.match.rideBId] = passengerRide;
+          final user = await client.guest.getUserById(passengerRide.userId);
+          if (user != null) partnerName = user.name;
+        }
       } catch (_) {}
 
       if (!mounted) return;
@@ -85,7 +120,7 @@ class _DriverWaitingScreenState extends State<DriverWaitingScreen> {
           builder: (_) => FareSplitScreen(
             myRide: widget.postedRide,
             partnerRide: passengerRide ?? widget.postedRide,
-            partnerName: 'Passenger',
+            partnerName: partnerName,
           ),
         ),
       );
@@ -112,8 +147,11 @@ class _DriverWaitingScreenState extends State<DriverWaitingScreen> {
   }
 
   Future<Ride?> _fetchRide(int rideId) async {
-    // We don't have a direct getRideById, return null gracefully.
-    return null;
+    try {
+      return await client.guest.getRideById(rideId);
+    } catch (_) {
+      return null;
+    }
   }
 
   String _timeAgo(DateTime dt) {
@@ -121,6 +159,13 @@ class _DriverWaitingScreenState extends State<DriverWaitingScreen> {
     if (diff.inMinutes < 1) return 'just now';
     if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
     return '${diff.inHours} hr ago';
+  }
+
+  String _formatTime(DateTime dt) {
+    final local = dt.toLocal();
+    final hh = local.hour.toString().padLeft(2, '0');
+    final mm = local.minute.toString().padLeft(2, '0');
+    return '$hh:$mm';
   }
 
   @override
@@ -205,9 +250,11 @@ class _DriverWaitingScreenState extends State<DriverWaitingScreen> {
                 _RideDetail(
                   icon: Icons.timer,
                   color: minLeft < 5 ? Colors.orange : Colors.white54,
-                  text: _rideActive
-                      ? 'Post active · closes in $minLeft min'
-                      : 'Post expired',
+                  text: !_rideActive
+                      ? 'Post expired'
+                      : ride.status == 'matched'
+                      ? 'Matched — still accepting until seats are full'
+                      : 'Post active · closes in $minLeft min',
                 ),
               ],
             ),
@@ -273,6 +320,11 @@ class _DriverWaitingScreenState extends State<DriverWaitingScreen> {
   Widget _buildRequestCard(_RequestRow row) {
     final match = row.match;
     final isBusy = row.state != _RequestState.pending;
+    final passengerRide = _rideCache[match.rideBId];
+    final passengerUser = passengerRide == null
+        ? null
+        : _userCache[passengerRide.userId];
+    final passengerName = passengerUser?.name ?? 'Passenger';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -298,7 +350,7 @@ class _DriverWaitingScreenState extends State<DriverWaitingScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Passenger request #${match.rideBId}',
+                      '$passengerName wants to join your ride',
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -306,7 +358,8 @@ class _DriverWaitingScreenState extends State<DriverWaitingScreen> {
                       ),
                     ),
                     Text(
-                      _timeAgo(match.createdAt),
+                      passengerUser?.phone ??
+                          'Passenger ride #${match.rideBId}',
                       style: const TextStyle(
                         color: Colors.white38,
                         fontSize: 12,
@@ -332,6 +385,22 @@ class _DriverWaitingScreenState extends State<DriverWaitingScreen> {
               ),
             ],
           ),
+          if (passengerRide != null) ...[
+            const SizedBox(height: 12),
+            _RideDetail(
+              icon: Icons.location_on,
+              color: const Color(0xFF00C896),
+              text:
+                  '${passengerRide.pickupAddress} → ${passengerRide.dropAddress}',
+            ),
+            const SizedBox(height: 4),
+            _RideDetail(
+              icon: Icons.schedule,
+              color: Colors.white54,
+              text:
+                  'Departure ${_formatTime(passengerRide.departureTime)} · ${_timeAgo(passengerRide.createdAt)}',
+            ),
+          ],
           const SizedBox(height: 14),
 
           // Buttons

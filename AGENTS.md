@@ -3,6 +3,37 @@
 This project is a Flutter app (frontend) backed by a Serverpod server (backend). Always build the app's backend with Serverpod.
 Build for multiple users, use Serverpod's built-in authentication, which is already set up in `lib/server.dart`. The database is PostgreSQL.
 
+## The app we are building — RideBridge
+
+Smart carpooling for college and office commuters. One account per phone
+number; the user registers with name + phone (no OTP yet), then picks a
+role — driver or passenger — and can switch roles anytime from the profile
+screen without creating another account.
+
+- Driver registration collects licence number, optional licence photo link,
+  vehicle RC number, vehicle model, vehicle number and seat count. Rides
+  can be posted only after the documents are verified (`DriverProfile.verified`);
+  editing licence/RC/vehicle details resets verification. Licence and RC
+  details are never returned to other users.
+- Passenger registration collects full name, email, optional college/company
+  ID, emergency contact and profile photo link, stored on the RideUser row.
+- Ride flow: drivers post rides (route from preset locations, time, flex
+  window, seats); passengers browse live posts, request a ride with their
+  own pickup/drop; the server measures route overlap (Haversine + metro
+  station drop rule) and rejects weak matches; drivers accept requests one
+  by one until seats are full; rides live until the flexibility window
+  closes. Fare splits follow shared/solo/detour kilometres.
+- Ratings: passengers rate a driver only after an accepted match with that
+  driver; drivers see their ratings and average on the profile's "View
+  Driver Ratings" screen.
+
+Key server pieces: `lib/src/rides/guest_endpoint.dart` (the no-auth demo
+flow used by the app), `lib/src/rides/user_endpoint.dart` (signed-in
+profile), `lib/src/auth/phone_auth_endpoint.dart` (phone OTP login,
+currently unused by the UI), and the matching/fare services under
+`lib/src/services/`. Models live as `*.spy.yaml` beside the endpoints;
+regeneration and migrations are handled by the Serverpod runner/CLI.
+
 The `serverpod-*` skills cover how to work with Serverpod: start with `serverpod-overview`, which explains the runner, the `serverpod` MCP tools and the checklist below. If you cannot access the `serverpod` and `dart` MCP servers, STOP and tell the user how to enable them.
 
 ## Serverpod App Studio
@@ -73,5 +104,3 @@ If the user asks you to test the app:
 3. Use `flutter_driver` (`dart` MCP) to navigate through the app
 
 The app is launched from `ridebridge_flutter/lib/driver.dart`, which starts the Flutter driver extension with text entry emulation turned off so the app stays usable by hand. To let the driver type, set `enableTextEntryEmulation: true` there and `hot_restart` the app.
-
-IMPORTANT: After building the first version of the app, update this AGENTS.md file with information about the app we're building. KEEP the info about `Serverpod App Studio`, keeping Serverpod up to date, putting the app online and the checklist. Remove this paragraph.
